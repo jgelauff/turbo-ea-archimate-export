@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0]
+
+- The extension is now shown as "ArchiMate Export"; the page title follows the same name.
+- Vendor set to Jos Gelauff.
+
 ## [0.2.0]
 
 - All texts are in English; Dutch lives in `frontend/nl.js`.

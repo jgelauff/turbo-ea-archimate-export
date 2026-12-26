@@ -1,15 +1,15 @@
 {
   "key": "local-jgelauff--archimate-export",
-  "name": "ArchiMate Exchange export (self-built)",
-  "version": "0.2.0",
-  "vendor": "Your organisation",
+  "name": "ArchiMate Export",
+  "version": "0.3.0",
+  "vendor": "Jos Gelauff",
   "description": "Exports the repository to the ArchiMate Exchange File Format (XML).",
   "core": { "min": "2.244.0" },
   "sdk_version": "1.23",
   "capabilities": ["backend", "frontend"],
   "backend": {
     "entrypoint": "turbo_ext_local_archimate_export.archimate_export:extension",
-    "wheels": ["wheels/turbo_ext_local_archimate_export-0.2.0-py3-none-any.whl"]
+    "wheels": ["wheels/turbo_ext_local_archimate_export-0.3.0-py3-none-any.whl"]
   },
   "frontend": { "entry": "frontend/entry.js" },
   "permissions": {
