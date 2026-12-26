@@ -1,6 +1,6 @@
 // Nederlandse teksten. Wordt gebruikt als de taaloptie op Nederlands staat.
 export default {
-  "page.title": "ArchiMate Exchange-export",
+  "page.title": "ArchiMate-export",
   "page.description":
     "Exporteert de repository naar een ArchiMate-exchangebestand (.xml). " +
     "De element- en relatiemapping komt uit het metamodel.",

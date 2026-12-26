@@ -1,6 +1,6 @@
 // English strings — the source language of the extension.
 export default {
-  "page.title": "ArchiMate Exchange export",
+  "page.title": "ArchiMate Export",
   "page.description":
     "Exports the repository to an ArchiMate exchange file (.xml). " +
     "The element and relationship mapping comes from the metamodel.",
