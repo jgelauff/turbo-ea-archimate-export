@@ -1,7 +1,7 @@
-# local-jgelauff--archimate-export
+# ArchiMate Export (Turbo EA extension)
 
 Self-built Turbo EA extension (`local-` key) that exports the repository to the
-ArchiMate Exchange File Format (XML).
+ArchiMate Exchange File Format (XML). Shown in Turbo EA as **ArchiMate Export**.
 
 ## Files
 
@@ -14,18 +14,18 @@ ArchiMate Exchange File Format (XML).
 - `frontend/en.js` — English strings (source language)
 - `frontend/nl.js` — Dutch strings
 - `wheels/` — the built `py3-none-any` wheel lands here
+- `dist/` — the signed bundle (`.teax`)
 - `CHANGELOG.md` — release notes for Turbo EA
 
 ## Languages
 
-All texts are English by default. `frontend/nl.js` holds the Dutch strings.
-
-The UI follows Turbo EA's own language setting through `useTranslation()`
-(react-i18next from the host app: `i18n.language`, e.g. `en`, `nl`, `de`).
-The page also has its own language picker ("Application language" or an
-explicit language) so a user can override the app language for this page
-without changing the workspace setting. The fallback for an unknown language is
-English.
+The extension's own texts are English. `frontend/nl.js` holds the Dutch
+strings. The UI follows Turbo EA's own language setting through
+`useTranslation()` (react-i18next from the host app: `i18n.language`, e.g.
+`en`, `nl`, `de`). The page also has its own language picker ("Application
+language" or an explicit language) so a user can override the app language
+for this page without changing the workspace setting. The fallback for an
+unknown language is English.
 
 ## Architecture (after source-code research)
 
@@ -63,11 +63,12 @@ The extension key is `local-jgelauff--archimate-export`: the shape
 only installs when the operator also lists the key by name:
 
 ```
-EXTENSION_LOCAL_PUBLIC_KEYS=jgelauff=EhS7jbgKGkI4ErSXlMj3s4T55cGH1Y1m/pVRZjsXYoE=
+EXTENSION_LOCAL_PUBLIC_KEYS=jgelauff=<public key>
 ```
 
 An unnamed entry (just the key) trusts only plain `local-<name>` extensions and
-refuses this bundle.
+refuses this bundle. Signing keys are kept locally and are not part of this
+repository.
 
 ## Build and install
 
@@ -77,7 +78,7 @@ refuses this bundle.
    backend`; `restart` does not reload `.env`).
 2. **Lint**: `python scripts/extension-tools/teax.py lint .`
 3. **Wheel**: `pip wheel --no-deps -w wheels ./backend`
-4. **Pack and sign**: `python scripts/extension-tools/teax.py pack . --key-file signing.key --out local-jgelauff--archimate-export-0.2.0.teax`
+4. **Pack and sign**: `python scripts/extension-tools/teax.py pack . --key-file signing.key --out dist/local-jgelauff--archimate-export-0.3.0.teax`
 5. **Upload**: Admin → Extensions → Installed → Install from file… (or POST
    `/api/v1/admin/extensions/install`), then apply, then restart the backend.
 6. **Grant the permission** `ext.local-jgelauff--archimate-export.export` to the
