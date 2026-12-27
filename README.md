@@ -88,3 +88,36 @@ repository.
 
 - **Schema**: Archi reads ArchiMate 3.x; Turbo EA maps to ArchiMate 4. Test
   with a small model in Archi whether the newer schemaLocation is needed.
+
+## Diagrams as views (since 0.5.0)
+
+The page has an optional checkbox **Export diagrams as views**. When set, the
+frontend fetches `GET /diagrams` and every `GET /diagrams/{id}` with the signed-in
+user's session (the SDK has no diagrams bridge, so there is no
+`core.diagrams.read` grant to ask for) and posts the payloads along. The backend
+adds `<views><diagrams>` to the exchange file:
+
+- a DrawIO page becomes one `<view xsi:type="Diagram">`; a multi-page diagram
+  becomes one view per page;
+- a card cell (`<object cardId="…">`) becomes `<node xsi:type="Element">` with
+  `elementRef="id-<uuid>"`; a card that is not in the export (hidden type,
+  archived) is skipped and counted in the report;
+- a relation line (`<object relationType="…">`) becomes a
+  `<connection xsi:type="Relationship">` with `relationshipRef`, matched on
+  `(relationType, sourceCardId, targetCardId)`. When the matched relation type
+  has `archimate_inverse`, the connection is emitted in the ArchiMate direction
+  (the `<relationships>` section was already inverted). A drawn line with no
+  matching stored relation becomes `<connection xsi:type="Line">` with the
+  drawn label as its `<label>`;
+- free shapes (layer boxes, plain rectangles) become
+  `<node xsi:type="Container">` with their text as `<label>`;
+- coordinates are flattened to absolute top-left integers (the exchange XSD
+  wants non-negative ints); `x`/`y` at 0 clamp, sizes round to ≥ 1;
+- `notation: "archimate"` (the on-screen ArchiMate notation flag) does not gate
+  the export by itself; the second checkbox **Only diagrams in ArchiMate
+  notation** filters on it.
+
+Validated with `xmllint` against the official ArchiMate 3.1 XSDs
+(`archimate3_Diagram.xsd`); the XML with and without views validates. Note the
+XSD has no `name` **attribute** on `<view>` — the view name is a child element.
+

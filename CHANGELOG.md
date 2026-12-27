@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.0] - 2026-12-27
+
+### Added
+- Optional "Export diagrams as views": the Turbo EA DrawIO diagrams are added to the exchange file as ArchiMate views (`<views><diagrams>`). Card cells become `Element` nodes with an `elementRef` to the exported element, relation lines become `Relationship` connections with a `relationshipRef` (or a loose `Line` with its label when the drawn line does not match an exported relation), and free shapes become named `Container` nodes. Multi-page diagrams yield one view per page.
+- Second option "Only diagrams in ArchiMate notation" (only diagrams whose `notation` is `archimate`).
+
+### Changed
+- The diagram payloads are fetched by the frontend with the signed-in user's session (`GET /diagrams` and `GET /diagrams/{id}`), because the SDK has no diagrams bridge (no `core.diagrams.read` grant).
+- Report shows the view counts (views, nodes, connections, loose lines).
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

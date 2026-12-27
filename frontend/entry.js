@@ -20,6 +20,8 @@ function ArchimateExportPage() {
   const [report, setReport] = React.useState(null);
   const [error, setError] = React.useState(null);
   const [includeArchived, setIncludeArchived] = React.useState(false);
+  const [includeDiagrams, setIncludeDiagrams] = React.useState(false);
+  const [archimateOnly, setArchimateOnly] = React.useState(false);
 
   const run = async () => {
     setBusy(true);
@@ -32,11 +34,24 @@ function ArchimateExportPage() {
         api.get("/metamodel/types"),
         api.get("/metamodel/relation-types"),
       ]);
+      // Diagrams: the SDK has no diagrams bridge, so the list and each payload
+      // come along from the core endpoints with the user's own session.
+      let diagrams = [];
+      if (includeDiagrams) {
+        const list = await api.get("/diagrams");
+        const rows = Array.isArray(list) ? list : (list && list.items) || [];
+        diagrams = await Promise.all(
+          rows.map((row) => api.get("/diagrams/" + row.id))
+        );
+      }
       const res = await api.post("/ext/" + KEY + "/export/archimate", {
         include_archived: includeArchived,
+        include_diagrams: includeDiagrams,
+        diagrams_archimate_only: archimateOnly,
         name: "Turbo EA repository",
         card_types: cardTypes,
         relation_types: relationTypes,
+        diagrams,
       });
       const blob = new Blob([res.xml], { type: "application/xml" });
       const url = URL.createObjectURL(blob);
@@ -93,6 +108,28 @@ function ArchimateExportPage() {
       }
     ),
     h(
+      mui.FormControlLabel,
+      {
+        control: h(mui.Checkbox, {
+          checked: includeDiagrams,
+          onChange: (e) => setIncludeDiagrams(e.target.checked),
+        }),
+        label: t("page.includeDiagrams"),
+      }
+    ),
+    h(
+      mui.FormControlLabel,
+      {
+        sx: { ml: 3 },
+        control: h(mui.Checkbox, {
+          checked: archimateOnly,
+          disabled: !includeDiagrams,
+          onChange: (e) => setArchimateOnly(e.target.checked),
+        }),
+        label: t("page.archimateOnly"),
+      }
+    ),
+    h(
       mui.Box,
       { sx: { mt: 1 } },
       h(
@@ -116,6 +153,12 @@ function ArchimateExportPage() {
           (report.unmapped_relation_types.length
             ? " · " + t("report.unmappedRelationTypes") + ": " +
               report.unmapped_relation_types.join(", ")
+            : "") +
+          (report.views
+            ? " · " + t("report.views") + ": " + report.views.views +
+              " (" + t("report.viewNodes") + ": " + report.views.nodes +
+              ", " + t("report.viewConnections") + ": " + report.views.connections +
+              ", " + t("report.viewLines") + ": " + report.views.lines + ")"
             : "")
       )
   );

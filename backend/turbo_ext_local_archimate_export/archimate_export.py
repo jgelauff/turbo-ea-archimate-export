@@ -8,9 +8,14 @@ does NOT return the ArchiMate mapping (``data_service._card_type_to_dict`` has
 no ``archimate_element``). The mapping therefore comes from the core endpoints
 ``/api/v1/metamodel/types`` and ``/api/v1/metamodel/relation-types``, which the
 frontend fetches with the ``api`` client and posts along as the request body.
+
+Diagrams: the SDK has no diagrams bridge (no ``core.diagrams.read`` grant), so
+the frontend fetches the diagram list and payloads with its own session and
+posts them along too. Only when the user ticks "Export diagrams as views".
 """
 from __future__ import annotations
 
+import re
 import uuid
 import xml.etree.ElementTree as ET
 from typing import Any
@@ -40,6 +45,8 @@ ET.register_namespace("xsi", XSI_NS)
 
 router = APIRouter()
 _state: dict[str, Any] = {"ctx": None}
+
+_CARD_RE = re.compile(r"[0-9a-fA-F-]{36}")
 
 
 def _ctx() -> ExtensionContext:
@@ -133,6 +140,282 @@ async def _all_relations(ctx: ExtensionContext, card_ids: list[str]) -> list[Any
     return list(out.values())
 
 
+# --- DrawIO -> ArchiMate views ----------------------------------------------
+#
+# Turbo EA stores a diagram as DrawIO XML in diagrams.data.xml; a card on the
+# canvas is an <object cardId="<uuid>" cardType="..."> wrapping an <mxCell
+# vertex="1">, a relation line an <object relationType="..."> wrapping an
+# <mxCell edge="1" source="..." target="...">. The XML comes both as
+# <mxfile><diagram><mxGraphModel>… and as a bare <mxGraphModel>.
+
+
+def _ncname(raw: str) -> str:
+    s = re.sub(r"[^A-Za-z0-9._-]", "_", raw)
+    return s if re.match(r"[A-Za-z_]", s) else "_" + s
+
+
+def _plain_text(raw: str | None) -> str:
+    return re.sub(r"<[^>]+>", " ", raw or "").replace("&nbsp;", " ").strip()
+
+
+def _geom(cell: ET.Element) -> tuple[float, float, float, float] | None:
+    g = cell.find("mxGeometry")
+    if g is None or g.get("relative") == "1":
+        return None
+    try:
+        return (
+            float(g.get("x") or 0),
+            float(g.get("y") or 0),
+            float(g.get("width") or 0),
+            float(g.get("height") or 0),
+        )
+    except ValueError:
+        return None
+
+
+def _parse_pages(xml: str) -> list[tuple[str, ET.Element]]:
+    """[(page name, <root>)] for every uncompressed page a diagram carries."""
+    if not xml or not xml.strip():
+        return []
+    if "<mxfile" in xml:
+        try:
+            root = ET.fromstring(xml)
+        except ET.ParseError:
+            return []
+        out: list[tuple[str, ET.Element]] = []
+        for d in root.iter("diagram"):
+            gm = d.find("mxGraphModel")
+            if gm is None:
+                continue  # compressed page: not read here
+            r = gm.find("root")
+            if r is not None:
+                out.append((d.get("name") or "Page", r))
+        return out
+    if "<mxGraphModel" in xml:
+        try:
+            gm = ET.fromstring(xml)
+        except ET.ParseError:
+            return []
+        r = gm.find("root")
+        return [("Page", r)] if r is not None else []
+    return []
+
+
+def _collect_cells(root: ET.Element) -> list[dict[str, Any]]:
+    """Every cell of a page: a plain mxCell or the mxCell inside an <object>."""
+    cells: list[dict[str, Any]] = []
+    for child in root:
+        if child.tag == "mxCell":
+            cells.append({"id": child.get("id"), "cell": child, "obj": None})
+        elif child.tag == "object":
+            cell = child.find("mxCell")
+            if cell is not None and (child.get("id") or cell.get("id")):
+                cells.append(
+                    {"id": child.get("id") or cell.get("id"), "cell": cell, "obj": child}
+                )
+    return cells
+
+
+def _abs_xy(cells: list[dict[str, Any]]) -> dict[str, tuple[float, float]]:
+    """Absolute top-left of every vertex cell (parent offsets summed)."""
+    by_id = {c["id"]: c for c in cells}
+    out: dict[str, tuple[float, float]] = {}
+
+    def xy(cid: str, seen: frozenset[str]) -> tuple[float, float]:
+        if cid in out:
+            return out[cid]
+        c = by_id.get(cid)
+        if c is None or cid in seen:
+            return 0.0, 0.0
+        g = _geom(c["cell"])
+        bx = by = 0.0
+        parent = c["cell"].get("parent")
+        if parent in by_id and by_id[parent]["cell"].get("vertex") == "1":
+            bx, by = xy(parent, seen | {cid})
+        x, y = (g[0], g[1]) if g else (0.0, 0.0)
+        out[cid] = (bx + x, by + y)
+        return out[cid]
+
+    for c in cells:
+        if c["cell"].get("vertex") == "1":
+            xy(c["id"], frozenset())
+    return out
+
+
+def _build_view(
+    diagram: dict[str, Any],
+    page_name: str,
+    root: ET.Element,
+    exported: set[str],
+    rel_by_pair: dict[tuple[str, str, str], str],
+    inverse_types: set[str],
+    counters: dict[str, int],
+    page_index: int = 0,
+) -> ET.Element:
+    """One <view xsi:type="Diagram"> for a single DrawIO page.
+
+    Note: the exchange XSD has no ``name`` *attribute* on <view>; the name is
+    a child element.
+    """
+    did = str(diagram.get("id") or "diagram")
+    dname = str(diagram.get("name") or "")
+    slug = _ncname(did)
+    cells = _collect_cells(root)
+    absxy = _abs_xy(cells)
+
+    view_id = "view-" + slug + ("" if page_index == 0 else f"-p{page_index}")
+    view = ET.SubElement(
+        ET.Element("__views"),
+        "view",
+        {"xsi:type": "Diagram", "identifier": view_id},
+    )
+    display = dname if page_name in ("Page", "Page-1") else f"{dname} \u2013 {page_name}"
+    ET.SubElement(view, "name").text = display
+
+    node_by_cell: dict[str, str] = {}
+    card_by_cell: dict[str, str] = {}
+
+    for c in cells:
+        cell, obj = c["cell"], c["obj"]
+        # the two root cells 0 and 1 are the DrawIO layer scaffolding
+        if cell.get("vertex") != "1" or cell.get("parent") == "0" or c["id"] in ("0", "1"):
+            continue
+        geo = _geom(cell)
+        if geo is None:
+            continue
+        _, _, w, h = geo
+        ax, ay = absxy.get(c["id"], (geo[0], geo[1]))
+        card_id = obj.get("cardId") if obj is not None else None
+        nid = "vn-" + _ncname(f"{slug}-p{page_index}-{c['id']}")
+        common = {
+            "identifier": nid,
+            "x": str(max(0, round(ax))),
+            "y": str(max(0, round(ay))),
+            "w": str(max(1, round(w))),
+            "h": str(max(1, round(h))),
+        }
+        if card_id and _CARD_RE.fullmatch(card_id):
+            if card_id not in exported:
+                # card of a hidden type or archived: a dangling elementRef
+                # would make the XML invalid
+                counters["skipped_nodes"] += 1
+                continue
+            ET.SubElement(
+                view,
+                "node",
+                {"xsi:type": "Element", "elementRef": "id-" + card_id, **common},
+            )
+            card_by_cell[c["id"]] = card_id
+        else:
+            node = ET.SubElement(view, "node", {"xsi:type": "Container", **common})
+            label = _plain_text(
+                cell.get("value") or (obj.get("label") if obj is not None else "")
+            )
+            if label:
+                ET.SubElement(node, "label").text = label
+        node_by_cell[c["id"]] = nid
+        counters["nodes"] += 1
+
+    for c in cells:
+        cell, obj = c["cell"], c["obj"]
+        if cell.get("edge") != "1":
+            continue
+        src, tgt = cell.get("source"), cell.get("target")
+        if src not in node_by_cell or tgt not in node_by_cell:
+            counters["skipped_edges"] += 1
+            continue
+        cid = "vc-" + _ncname(f"{slug}-p{page_index}-{c['id']}")
+        rel_type = obj.get("relationType") if obj is not None else None
+        ref = None
+        conn_src, conn_tgt = node_by_cell[src], node_by_cell[tgt]
+        if rel_type:
+            sc, tc = card_by_cell.get(src), card_by_cell.get(tgt)
+            if sc and tc:
+                # De opgeslagen relatie loopt source_id -> target_id zoals op de
+                # tekening. archimate_inverse betekent dat de ArchiMate-richting
+                # in <relationships> omgekeerd is; de connection volgt die
+                # ArchiMate-richting.
+                ref = rel_by_pair.get((rel_type, sc, tc))
+                if ref and rel_type in inverse_types:
+                    conn_src, conn_tgt = conn_tgt, conn_src
+        common = {"identifier": cid, "source": conn_src, "target": conn_tgt}
+        if ref:
+            ET.SubElement(
+                view,
+                "connection",
+                {"xsi:type": "Relationship", "relationshipRef": "rel-" + ref, **common},
+            )
+            counters["connections"] += 1
+        else:
+            conn = ET.SubElement(view, "connection", {"xsi:type": "Line", **common})
+            label = _plain_text(obj.get("label") if obj is not None else "")
+            if label:
+                ET.SubElement(conn, "label").text = label
+            counters["lines"] += 1
+    counters["views"] += 1
+    return view
+
+
+def add_views(
+    model: ET.Element,
+    diagrams: list[dict[str, Any]],
+    relationships: list[dict[str, Any]],
+    relation_types: dict[str, dict[str, Any]],
+    *,
+    only_archimate_notation: bool = False,
+) -> dict[str, Any]:
+    """Add <views><diagrams> to ``model`` for the given diagrams.
+
+    ``diagrams`` are the payloads of GET /api/v1/diagrams/{id}: {id, name, data}.
+    ``relationships`` the exported relations as dicts with id/type/source_id/
+    target_id. Returns the counters for the report.
+    """
+    exported = {el.get("identifier", "")[3:] for el in model.iter("element")}
+    in_model = {r.get("identifier", "") for r in model.iter("relationship")}
+
+    rel_by_pair: dict[tuple[str, str, str], str] = {}
+    for r in relationships:
+        rid = str(r.get("id"))
+        if "rel-" + rid in in_model:
+            rel_by_pair.setdefault(
+                (str(r.get("type")), str(r.get("source_id")), str(r.get("target_id"))), rid
+            )
+    inverse = {
+        str(k) for k, t in relation_types.items() if t.get("archimate_inverse") is True
+    }
+
+    counters = {
+        "views": 0,
+        "nodes": 0,
+        "connections": 0,
+        "lines": 0,
+        "skipped_nodes": 0,
+        "skipped_edges": 0,
+        "skipped_diagrams": 0,
+    }
+
+    views_el = model.find("views")
+    if views_el is None:
+        views_el = ET.SubElement(model, "views")
+    diagrams_el = views_el.find("diagrams")
+    if diagrams_el is None:
+        diagrams_el = ET.SubElement(views_el, "diagrams")
+
+    for dg in diagrams:
+        data = dg.get("data") or {}
+        if only_archimate_notation and data.get("notation") != "archimate":
+            counters["skipped_diagrams"] += 1
+            continue
+        pages = _parse_pages(str(data.get("xml") or ""))
+        for idx, (pname, pagina) in enumerate(pages):
+            diagrams_el.append(
+                _build_view(
+                    dg, pname, pagina, exported, rel_by_pair, inverse, counters, idx
+                )
+            )
+    return counters
+
+
 # --- XML building ---------------------------------------------------------
 
 def build_model(
@@ -142,6 +425,9 @@ def build_model(
     relations: list[Any],
     card_types: dict[str, dict[str, Any]],
     relation_types: dict[str, dict[str, Any]],
+    diagrams: list[dict[str, Any]] | None = None,
+    include_diagrams: bool = False,
+    diagrams_archimate_only: bool = False,
 ) -> tuple[str, dict[str, Any]]:
     """Build the XML. Returns (xml, report); the report counts and reports gaps."""
     model = ET.Element(
@@ -203,15 +489,36 @@ def build_model(
         ET.SubElement(rel_el, "name").text = str(_attr(rel, "description") or "")
         count_rels += 1
 
+    view_report: dict[str, Any] | None = None
+    if include_diagrams:
+        rel_dicts = [
+            {
+                "id": str(_attr(rel, "id")),
+                "type": _attr(rel, "type") or "",
+                "source_id": _attr(rel, "source_id", "source", "from_id", "from"),
+                "target_id": _attr(rel, "target_id", "target", "to_id", "to"),
+            }
+            for rel in relations
+        ]
+        view_report = add_views(
+            model,
+            diagrams or [],
+            rel_dicts,
+            relation_types,
+            only_archimate_notation=diagrams_archimate_only,
+        )
+
     xml = ET.tostring(model, encoding="unicode")
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + xml
-    report = {
+    report: dict[str, Any] = {
         "elements": len(exported),
         "relationships": count_rels,
         "skipped_cards": len(cards) - len(exported),
         "unmapped_card_types": sorted(unmapped_types),
         "unmapped_relation_types": sorted(unmapped_relations),
     }
+    if view_report is not None:
+        report["views"] = view_report
     return xml, report
 
 
@@ -219,9 +526,13 @@ def build_model(
 
 class ExportRequest(BaseModel):
     include_archived: bool = False
+    include_diagrams: bool = False
+    diagrams_archimate_only: bool = False
     name: str = "Turbo EA repository"
     card_types: list[dict[str, Any]] = []
     relation_types: list[dict[str, Any]] = []
+    # Diagram payloads as returned by GET /api/v1/diagrams/{id}: {id, name, data}.
+    diagrams: list[dict[str, Any]] = []
 
 
 @router.post("/export/archimate")
@@ -233,7 +544,8 @@ async def export_archimate(
 
     The frontend sends the metamodel answers from ``/metamodel/types`` and
     ``/metamodel/relation-types`` along: the SDK bridge does not return the
-    ArchiMate mapping.
+    ArchiMate mapping. Diagram payloads come along the same way when the user
+    ticks "Export diagrams as views".
     """
     ctx = _ctx()
     card_types = {str(t.get("key")): t for t in body.card_types if t.get("key")}
@@ -249,6 +561,9 @@ async def export_archimate(
         relations=relations,
         card_types=card_types,
         relation_types=relation_types,
+        diagrams=body.diagrams,
+        include_diagrams=body.include_diagrams,
+        diagrams_archimate_only=body.diagrams_archimate_only,
     )
     return {
         "filename": "turbo-ea-archimate-exchange.xml",
