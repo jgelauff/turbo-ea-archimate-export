@@ -121,3 +121,37 @@ Validated with `xmllint` against the official ArchiMate 3.1 XSDs
 (`archimate3_Diagram.xsd`); the XML with and without views validates. Note the
 XSD has no `name` **attribute** on `<view>` — the view name is a child element.
 
+## ArchiMate shapes without a card (since 0.5.1)
+
+A diagram can contain draw.io ArchiMate stencil shapes that have no Turbo EA
+card behind them (the GPP Woo diagram is the example: Product, Stuurgroep,
+Projectgroep, Implementatieoverleg). The cell then has no `cardId`; the style
+carries the element:
+
+```
+shape=mxgraph.archimate4.element;appType=product;archiDomain=business;
+```
+
+By default such a shape is a plain `<node xsi:type="Container">` with its text
+as `<label>` (the 0.5.0 behaviour). With the third checkbox **ArchiMate shapes
+without a card as elements** the backend reads the stencil and makes it a real
+element:
+
+- the element type comes from `appType` plus `archiDomain` (the domain decides
+  e.g. `collab` → `BusinessCollaboration` / `ApplicationCollaboration` /
+  `TechnologyCollaboration`, `interface` → `ApplicationInterface` /
+  `BusinessInterface` / `TechnologyInterface`); the ArchiMate 3 stencil shape
+  names (`mxgraph.archimate3.component`, …) are recognised too;
+- the element gets a synthetic identifier `shape-<diagram>-p<page>-<cell>` in
+  `<elements>`, with the shape's text as its `<name>`, so the view node is an
+  `xsi:type="Element"` with an `elementRef` and shows the right ArchiMate
+  symbol;
+- a `appType=generic` box, a layer box or a plain text label stays a
+  Container;
+- the report counts them in `views.loose_archimate`.
+
+The option only does something when **Export diagrams as views** is on; the
+default export is unchanged. The synthetic elements are part of the model in
+the file but do not exist in Turbo EA, so importing the file into Archi adds
+them as new elements.
+

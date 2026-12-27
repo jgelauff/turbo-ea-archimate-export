@@ -48,6 +48,186 @@ _state: dict[str, Any] = {"ctx": None}
 
 _CARD_RE = re.compile(r"[0-9a-fA-F-]{36}")
 
+# --- ArchiMate stencils on a DrawIO canvas ------------------------------------
+#
+# Turbo EA's diagram editor can use the draw.io ArchiMate 4 (and 3) stencils
+# without a card behind the shape. The style then carries the element type:
+#   shape=mxgraph.archimate4.element;appType=product;archiDomain=business;
+# The appType alone is often not enough (collab, interface, passive, serv,
+# proc, func, event depend on the domain), so the tables below map both.
+# These helpers are only used when the user ticks the extra option "ArchiMate
+# shapes without a card as elements"; the default export leaves such shapes
+# as plain Container nodes.
+
+_ARCH4_PREFIX = "mxgraph.archimate4."
+_ARCH3_PREFIX = "mxgraph.archimate3."
+
+# appType -> element type, either a single name or per archiDomain.
+_ARCH4_APPTYPE: dict[str, Any] = {
+    "role": "BusinessRole",
+    "collab": {
+        "application": "ApplicationCollaboration",
+        "technology": "TechnologyCollaboration",
+        "default": "BusinessCollaboration",
+    },
+    "path": "Path",
+    "serv": {
+        "application": "ApplicationService",
+        "technology": "TechnologyService",
+        "default": "BusinessService",
+    },
+    "proc": {
+        "application": "ApplicationProcess",
+        "technology": "TechnologyProcess",
+        "default": "BusinessProcess",
+    },
+    "func": {
+        "application": "ApplicationFunction",
+        "technology": "TechnologyFunction",
+        "default": "BusinessFunction",
+    },
+    "event": {
+        "application": "ApplicationEvent",
+        "technology": "TechnologyEvent",
+        "implementation": "ImplementationEvent",
+        "default": "BusinessEvent",
+    },
+    "grouping": "Grouping",
+    "location": "Location",
+    "driver": "Driver",
+    "assess": "Assessment",
+    "goal": "Goal",
+    "outcome": "Outcome",
+    "principle": "Principle",
+    "requirement": "Requirement",
+    "meaning": "Meaning",
+    "amValue": "Value",
+    "resource": "Resource",
+    "capability": "Capability",
+    "valueStream": "ValueStream",
+    "course": "CourseOfAction",
+    "actor": "BusinessActor",
+    "interface": {
+        "business": "BusinessInterface",
+        "technology": "TechnologyInterface",
+        "default": "ApplicationInterface",
+    },
+    "interface2": {
+        "business": "BusinessInterface",
+        "technology": "TechnologyInterface",
+        "default": "ApplicationInterface",
+    },
+    "passive": {
+        "application": "DataObject",
+        "technology": "Material",
+        "default": "BusinessObject",
+    },
+    "product": "Product",
+    "comp": "ApplicationComponent",
+    "node": "Node",
+    "device": "Device",
+    "sysSw": "SystemSoftware",
+    "netw": "CommunicationNetwork",
+    "distribution": "DistributionNetwork",
+    "equipment": "Equipment",
+    "facility": "Facility",
+    "artifact": "Artifact",
+    "material": "Material",
+    "workPackage": "WorkPackage",
+    "deliverable": "Deliverable",
+    "plateau": "Plateau",
+}
+
+# ArchiMate 3 stencil shape suffix -> element type (domain-aware where needed,
+# the same shape names/values as the ArchiMate 4 appType names).
+_ARCH3_SHAPE: dict[str, str] = {
+    "role": "role",
+    "collaboration": "collab",
+    "path": "path",
+    "service": "serv",
+    "process": "proc",
+    "function": "func",
+    "event": "event",
+    "grouping": "grouping",
+    "locationIcon": "location",
+    "driver": "driver",
+    "assess": "assess",
+    "goal": "goal",
+    "outcome": "outcome",
+    "principle": "principle",
+    "requirement": "requirement",
+    "meaning": "meaning",
+    "value": "amValue",
+    "resource": "resource",
+    "capability": "capability",
+    "valueStream": "valueStream",
+    "course": "course",
+    "actor": "actor",
+    "interface": "interface",
+    "businessObject": "passive",
+    "product": "product",
+    "component": "comp",
+    "node": "node",
+    "device": "device",
+    "sysSw": "sysSw",
+    "network": "netw",
+    "equipment": "equipment",
+    "facility": "facility",
+    "distribution": "distribution",
+    "material": "material",
+    "workPackage": "workPackage",
+    "deliverable": "deliverable",
+    "plateau": "plateau",
+}
+
+
+def _style_dict(style: str) -> dict[str, str]:
+    """Parse a draw.io style string ('a=b;c=d;') into a dict."""
+    out: dict[str, str] = {}
+    for part in (style or "").split(";"):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
+def _resolve_element(key: str, domain: str) -> str | None:
+    kind = _ARCH4_APPTYPE.get(key)
+    if kind is None:
+        return None
+    if isinstance(kind, str):
+        return kind
+    return kind.get(domain) or kind.get("default")
+
+
+def _stencil_element(style: str) -> str | None:
+    """The ArchiMate element type of a draw.io ArchiMate stencil, or None.
+
+    Returns None for a non-ArchiMate shape (a plain rectangle, a layer box, a
+    text label) and for an ArchiMate stencil we cannot name reliably (the
+    generic 'appType=generic' box).
+    """
+    st = _style_dict(style)
+    shape = st.get("shape", "")
+    domain = st.get("archiDomain", "")
+    if shape == _ARCH4_PREFIX + "element":
+        app = st.get("appType", "")
+        if not app or app == "generic":
+            return None
+        return _resolve_element(app, domain)
+    if shape.startswith(_ARCH4_PREFIX):
+        suffix = shape[len(_ARCH4_PREFIX):]
+        if suffix in _ARCH4_APPTYPE:
+            return _resolve_element(suffix, domain)
+        return None
+    if shape.startswith(_ARCH3_PREFIX):
+        suffix = shape[len(_ARCH3_PREFIX):]
+        key = _ARCH3_SHAPE.get(suffix)
+        if key is None:
+            return None
+        return _resolve_element(key, domain)
+    return None
+
 
 def _ctx() -> ExtensionContext:
     ctx = _state.get("ctx")
@@ -251,6 +431,8 @@ def _build_view(
     inverse_types: set[str],
     counters: dict[str, int],
     page_index: int = 0,
+    elements_el: ET.Element | None = None,
+    loose_archimate: bool = False,
 ) -> ET.Element:
     """One <view xsi:type="Diagram"> for a single DrawIO page.
 
@@ -307,12 +489,36 @@ def _build_view(
             )
             card_by_cell[c["id"]] = card_id
         else:
-            node = ET.SubElement(view, "node", {"xsi:type": "Container", **common})
-            label = _plain_text(
-                cell.get("value") or (obj.get("label") if obj is not None else "")
-            )
-            if label:
-                ET.SubElement(node, "label").text = label
+            style = cell.get("style") or ""
+            elem_type = _stencil_element(style) if loose_archimate else None
+            if elem_type and elements_el is not None:
+                # An ArchiMate stencil on the canvas without a Turbo EA card
+                # behind it. With the extra option ticked it becomes a real
+                # element of the model (synthetic identifier, name from the
+                # shape) so the view shows the right ArchiMate symbol.
+                label = _plain_text(
+                    cell.get("value") or (obj.get("label") if obj is not None else "")
+                )
+                el_id = "shape-" + _ncname(f"{slug}-p{page_index}-{c['id']}")
+                el = ET.SubElement(
+                    elements_el,
+                    "element",
+                    {"identifier": el_id, f"{{{XSI_NS}}}type": elem_type},
+                )
+                ET.SubElement(el, "name").text = label or elem_type
+                ET.SubElement(
+                    view,
+                    "node",
+                    {"xsi:type": "Element", "elementRef": el_id, **common},
+                )
+                counters["loose_archimate"] += 1
+            else:
+                node = ET.SubElement(view, "node", {"xsi:type": "Container", **common})
+                label = _plain_text(
+                    cell.get("value") or (obj.get("label") if obj is not None else "")
+                )
+                if label:
+                    ET.SubElement(node, "label").text = label
         node_by_cell[c["id"]] = nid
         counters["nodes"] += 1
 
@@ -363,15 +569,23 @@ def add_views(
     relation_types: dict[str, dict[str, Any]],
     *,
     only_archimate_notation: bool = False,
+    loose_archimate_as_elements: bool = False,
 ) -> dict[str, Any]:
     """Add <views><diagrams> to ``model`` for the given diagrams.
 
     ``diagrams`` are the payloads of GET /api/v1/diagrams/{id}: {id, name, data}.
     ``relationships`` the exported relations as dicts with id/type/source_id/
     target_id. Returns the counters for the report.
+
+    With ``loose_archimate_as_elements`` a draw.io ArchiMate stencil that has
+    no Turbo EA card behind it becomes an element of the model (synthetic
+    identifier ``shape-...``) instead of a plain Container node. Off by default.
     """
     exported = {el.get("identifier", "")[3:] for el in model.iter("element")}
     in_model = {r.get("identifier", "") for r in model.iter("relationship")}
+    elements_el = model.find("elements")
+    if elements_el is None:
+        elements_el = ET.SubElement(model, "elements")
 
     rel_by_pair: dict[tuple[str, str, str], str] = {}
     for r in relationships:
@@ -392,6 +606,7 @@ def add_views(
         "skipped_nodes": 0,
         "skipped_edges": 0,
         "skipped_diagrams": 0,
+        "loose_archimate": 0,
     }
 
     views_el = model.find("views")
@@ -410,7 +625,9 @@ def add_views(
         for idx, (pname, pagina) in enumerate(pages):
             diagrams_el.append(
                 _build_view(
-                    dg, pname, pagina, exported, rel_by_pair, inverse, counters, idx
+                    dg, pname, pagina, exported, rel_by_pair, inverse, counters, idx,
+                    elements_el=elements_el,
+                    loose_archimate=loose_archimate_as_elements,
                 )
             )
     return counters
@@ -428,6 +645,7 @@ def build_model(
     diagrams: list[dict[str, Any]] | None = None,
     include_diagrams: bool = False,
     diagrams_archimate_only: bool = False,
+    diagrams_loose_archimate: bool = False,
 ) -> tuple[str, dict[str, Any]]:
     """Build the XML. Returns (xml, report); the report counts and reports gaps."""
     model = ET.Element(
@@ -506,6 +724,7 @@ def build_model(
             rel_dicts,
             relation_types,
             only_archimate_notation=diagrams_archimate_only,
+            loose_archimate_as_elements=diagrams_loose_archimate,
         )
 
     xml = ET.tostring(model, encoding="unicode")
@@ -528,6 +747,7 @@ class ExportRequest(BaseModel):
     include_archived: bool = False
     include_diagrams: bool = False
     diagrams_archimate_only: bool = False
+    diagrams_loose_archimate: bool = False
     name: str = "Turbo EA repository"
     card_types: list[dict[str, Any]] = []
     relation_types: list[dict[str, Any]] = []
@@ -564,6 +784,7 @@ async def export_archimate(
         diagrams=body.diagrams,
         include_diagrams=body.include_diagrams,
         diagrams_archimate_only=body.diagrams_archimate_only,
+        diagrams_loose_archimate=body.diagrams_loose_archimate,
     )
     return {
         "filename": "turbo-ea-archimate-exchange.xml",

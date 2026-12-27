@@ -22,6 +22,7 @@ function ArchimateExportPage() {
   const [includeArchived, setIncludeArchived] = React.useState(false);
   const [includeDiagrams, setIncludeDiagrams] = React.useState(false);
   const [archimateOnly, setArchimateOnly] = React.useState(false);
+  const [looseArchimate, setLooseArchimate] = React.useState(false);
 
   const run = async () => {
     setBusy(true);
@@ -48,6 +49,7 @@ function ArchimateExportPage() {
         include_archived: includeArchived,
         include_diagrams: includeDiagrams,
         diagrams_archimate_only: archimateOnly,
+        diagrams_loose_archimate: looseArchimate,
         name: "Turbo EA repository",
         card_types: cardTypes,
         relation_types: relationTypes,
@@ -120,13 +122,24 @@ function ArchimateExportPage() {
     h(
       mui.FormControlLabel,
       {
-        sx: { ml: 3 },
         control: h(mui.Checkbox, {
           checked: archimateOnly,
           disabled: !includeDiagrams,
           onChange: (e) => setArchimateOnly(e.target.checked),
         }),
         label: t("page.archimateOnly"),
+      }
+    ),
+    h(
+      mui.FormControlLabel,
+      {
+        sx: { ml: 3 },
+        control: h(mui.Checkbox, {
+          checked: looseArchimate,
+          disabled: !includeDiagrams,
+          onChange: (e) => setLooseArchimate(e.target.checked),
+        }),
+        label: t("page.looseArchimate"),
       }
     ),
     h(
@@ -158,7 +171,11 @@ function ArchimateExportPage() {
             ? " · " + t("report.views") + ": " + report.views.views +
               " (" + t("report.viewNodes") + ": " + report.views.nodes +
               ", " + t("report.viewConnections") + ": " + report.views.connections +
-              ", " + t("report.viewLines") + ": " + report.views.lines + ")"
+              ", " + t("report.viewLines") + ": " + report.views.lines +
+              (report.views.loose_archimate
+                ? ", " + t("report.looseArchimate") + ": " +
+                  report.views.loose_archimate
+                : "") + ")"
             : "")
       )
   );

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1] - 2026-12-27
+
+### Added
+- Optional "ArchiMate shapes without a card as elements". With "Export diagrams as views" on, a draw.io ArchiMate stencil that has no Turbo EA card behind it (for example the Product / Collaboration boxes in the GPP Woo diagram) becomes a real element of the model instead of a plain Container node: the element type is read from the stencil (`shape=mxgraph.archimate4.element;appType=…;archiDomain=…`, also the ArchiMate 3 stencil names), a synthetic `shape-…` identifier is added to `<elements>`, and the view node gets an `elementRef` to it. Off by default, so the standard export is unchanged.
+- The report counts the loose ArchiMate shapes that became elements (`views.loose_archimate`).
+
+
 ## [0.5.0] - 2026-12-27
 
 ### Added
