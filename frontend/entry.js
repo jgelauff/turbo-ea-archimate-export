@@ -50,6 +50,13 @@ function ArchimateExportPage() {
         include_diagrams: includeDiagrams,
         diagrams_archimate_only: archimateOnly,
         diagrams_loose_archimate: looseArchimate,
+        // Every element gets a property with the link to its Turbo EA card;
+        // the origin of this page is the base of that link.
+        card_link_property: true,
+        base_url:
+          typeof window !== "undefined" && window.location
+            ? window.location.origin
+            : "",
         name: "Turbo EA repository",
         card_types: cardTypes,
         relation_types: relationTypes,

@@ -48,6 +48,21 @@ _state: dict[str, Any] = {"ctx": None}
 
 _CARD_RE = re.compile(r"[0-9a-fA-F-]{36}")
 
+# --- Card link property -------------------------------------------------------
+#
+# Since 0.6.0 every exported element (a Turbo EA card) carries a property with
+# the link to its card in the Turbo EA web UI:
+#   <propertyDefinitions><propertyDefinition identifier="prop-turboea-card"
+#       name="Turbo EA card" type="string"/></propertyDefinitions>
+#   <element ...><name>…</name><properties><property
+#       propertyDefinitionRef="prop-turboea-card"><value>
+#       https://ea.example/cards/<uuid></value></property></properties></element>
+# The base URL comes from the frontend (window.location.origin); without it
+# the value is the relative path /cards/<uuid>.
+
+CARD_LINK_PROP_ID = "prop-turboea-card"
+CARD_LINK_PROP_NAME = "Turbo EA card"
+
 # --- ArchiMate stencils on a DrawIO canvas ------------------------------------
 #
 # Turbo EA's diagram editor can use the draw.io ArchiMate 4 (and 3) stencils
@@ -179,6 +194,28 @@ _ARCH3_SHAPE: dict[str, str] = {
     "deliverable": "deliverable",
     "plateau": "plateau",
 }
+
+
+def _card_link(base_url: str, card_id: str) -> str:
+    """The Turbo EA web UI link of a card: <base>/cards/<card-id>."""
+    base = (base_url or "").rstrip("/")
+    return f"{base}/cards/{card_id}" if base else f"/cards/{card_id}"
+
+
+def _add_card_link_property(
+    element: ET.Element, base_url: str, card_id: str
+) -> None:
+    """Add <properties><property propertyDefinitionRef=…><value>…</value>.
+
+    The exchange XSD puts <properties> after <name>/<documentation>.
+    """
+    props = element.find("properties")
+    if props is None:
+        props = ET.SubElement(element, "properties")
+    prop = ET.SubElement(
+        props, "property", {"propertyDefinitionRef": CARD_LINK_PROP_ID}
+    )
+    ET.SubElement(prop, "value").text = _card_link(base_url, card_id)
 
 
 def _style_dict(style: str) -> dict[str, str]:
@@ -646,8 +683,17 @@ def build_model(
     include_diagrams: bool = False,
     diagrams_archimate_only: bool = False,
     diagrams_loose_archimate: bool = False,
+    base_url: str = "",
+    card_link_property: bool = True,
 ) -> tuple[str, dict[str, Any]]:
-    """Build the XML. Returns (xml, report); the report counts and reports gaps."""
+    """Build the XML. Returns (xml, report); the report counts and reports gaps.
+
+    With ``card_link_property`` (default on since 0.6.0) every exported element
+    gets a property ``prop-turboea-card`` holding the link to its card:
+    ``<base_url>/cards/<card-id>``. ``base_url`` is the Turbo EA origin the
+    frontend sends along (window.location.origin); empty gives the relative
+    path ``/cards/<card-id>``.
+    """
     model = ET.Element(
         "model",
         {
@@ -677,6 +723,8 @@ def build_model(
         ET.SubElement(el, "name").text = str(_attr(card, "name") or "")
         if _attr(card, "description"):
             ET.SubElement(el, "documentation").text = str(_attr(card, "description"))
+        if card_link_property:
+            _add_card_link_property(el, base_url, card_id)
         exported.add(card_id)
 
     rels = ET.SubElement(model, "relationships")
@@ -708,6 +756,14 @@ def build_model(
         count_rels += 1
 
     view_report: dict[str, Any] | None = None
+    if card_link_property and exported:
+        prop_defs = ET.SubElement(model, "propertyDefinitions")
+        pd = ET.SubElement(
+            prop_defs,
+            "propertyDefinition",
+            {"identifier": CARD_LINK_PROP_ID, "type": "string"},
+        )
+        ET.SubElement(pd, "name").text = CARD_LINK_PROP_NAME
     if include_diagrams:
         rel_dicts = [
             {
@@ -748,6 +804,10 @@ class ExportRequest(BaseModel):
     include_diagrams: bool = False
     diagrams_archimate_only: bool = False
     diagrams_loose_archimate: bool = False
+    card_link_property: bool = True
+    # The Turbo EA origin the frontend is loaded from (window.location.origin),
+    # used to build the absolute card link in the property value.
+    base_url: str = ""
     name: str = "Turbo EA repository"
     card_types: list[dict[str, Any]] = []
     relation_types: list[dict[str, Any]] = []
@@ -785,6 +845,8 @@ async def export_archimate(
         include_diagrams=body.include_diagrams,
         diagrams_archimate_only=body.diagrams_archimate_only,
         diagrams_loose_archimate=body.diagrams_loose_archimate,
+        base_url=body.base_url,
+        card_link_property=body.card_link_property,
     )
     return {
         "filename": "turbo-ea-archimate-exchange.xml",

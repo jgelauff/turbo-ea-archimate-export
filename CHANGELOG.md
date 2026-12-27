@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0] - 2026-12-27
+
+### Added
+- Every exported element carries a property with the link to its card in Turbo EA: `propertyDefinitions` gains `prop-turboea-card` ("Turbo EA card", type string) and each `<element>` gets `<properties><property propertyDefinitionRef="prop-turboea-card"><value>https://<turbo-ea-host>/cards/<card-id></value></property></properties>`. The base URL is the origin the extension page is loaded from (`window.location.origin`), sent by the frontend as `base_url`; without it the value is the relative path `/cards/<card-id>`. Synthetic elements for loose ArchiMate stencils have no card and therefore no card link.
+
+
 ## [0.5.1] - 2026-12-27
 
 ### Added

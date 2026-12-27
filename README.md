@@ -155,3 +155,34 @@ default export is unchanged. The synthetic elements are part of the model in
 the file but do not exist in Turbo EA, so importing the file into Archi adds
 them as new elements.
 
+## Card link property (since 0.6.0)
+
+Every exported element carries a property with the link to its card in
+Turbo EA:
+
+```xml
+<propertyDefinitions>
+  <propertyDefinition identifier="prop-turboea-card" type="string">
+    <name>Turbo EA card</name>
+  </propertyDefinition>
+</propertyDefinitions>
+...
+<element identifier="id-<uuid>" xsi:type="ApplicationComponent">
+  <name>Openzaak</name>
+  <properties>
+    <property propertyDefinitionRef="prop-turboea-card">
+      <value>https://ea.example/cards/<uuid></value>
+    </property>
+  </properties>
+</element>
+```
+
+The base URL is the origin the extension page is loaded from
+(`window.location.origin`), sent by the frontend as `base_url`; without it the
+value is the relative path `/cards/<card-id>`. Synthetic elements made from a
+loose ArchiMate stencil (the 0.5.1 option) have no card behind them and
+therefore no card link. In Archi the property is **Properties** → *Turbo EA
+card*: select an element, open Properties, and the link is the value (copy it
+into a browser). `card_link_property` can be turned off in the request body for
+an export without the property; the page always sends it as true.
+
