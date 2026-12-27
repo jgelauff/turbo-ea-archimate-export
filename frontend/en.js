@@ -1,14 +1,14 @@
 // English strings — the source language of the extension.
 export default {
-  "page.title": "ArchiMate Export",
+  "page.title": "ArchiMate® Export",
   "page.description":
-    "Exports the repository to an ArchiMate exchange file (.xml). " +
+    "Exports the repository to an ArchiMate® exchange file (.xml). " +
     "The element and relationship mapping comes from the metamodel.",
   "page.includeArchived": "Include archived cards",
   "page.includeDiagrams": "Export diagrams as views",
-  "page.archimateOnly": "Only diagrams in ArchiMate notation",
+  "page.archimateOnly": "Only diagrams in ArchiMate® notation",
   "page.looseArchimate":
-    "Create ArchiMate elements in the export for ArchiMate shapes in diagrams " +
+    "Create ArchiMate® elements in the export for ArchiMate® shapes in diagrams " +
     "without a link to Turbo EA cards",
   "page.download": "Download XML",
   "page.downloading": "Working…",
@@ -21,6 +21,6 @@ export default {
   "report.viewNodes": "nodes",
   "report.viewConnections": "connections",
   "report.viewLines": "loose lines",
-  "report.looseArchimate": "loose ArchiMate shapes",
-  "route.label": "ArchiMate export",
+  "report.looseArchimate": "loose ArchiMate® shapes",
+  "route.label": "ArchiMate® export",
 };

@@ -910,7 +910,7 @@ class ArchimateExportExtension:
         return router
 
     def get_permissions(self) -> dict[str, str]:
-        return {EXPORT: "Export the repository to ArchiMate Exchange"}
+        return {EXPORT: "Export the repository to ArchiMate® Exchange"}
 
     def get_migrations(self) -> list[ExtensionMigration]:
         return []

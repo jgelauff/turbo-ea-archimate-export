@@ -1,4 +1,4 @@
-# ArchiMate Export — developer notes
+# ArchiMate® Export — developer notes
 
 Technical notes for maintainers of the Turbo EA extension `local-jgelauff--archimate-export`.
 The user guide is in [README.md](README.md).
@@ -31,7 +31,7 @@ keys and the fallback for an unknown language is English.
 ## Architecture (after source-code research)
 
 The SDK bridge `ctx.data.get_card_types()` / `get_relation_types()` does **not**
-return the ArchiMate mapping: `data_service._card_type_to_dict()` has no
+return the ArchiMate® mapping: `data_service._card_type_to_dict()` has no
 `archimate_element` and `_relation_type_to_dict()` has no
 `archimate_relationship` / `archimate_inverse`. The core endpoints
 `GET /api/v1/metamodel/types` and `/api/v1/metamodel/relation-types` do
@@ -45,7 +45,7 @@ Therefore:
 2. The extension reads cards and relations through `ctx.data` (grant
    `core.cards.read`) and builds the XML.
 
-The mapping values are **kebab-case ids** from the ArchiMate 4 library
+The mapping values are **kebab-case ids** from the ArchiMate® 4 library
 (`services/archimate.py`), for example `application-component`, `serving`,
 `association-directed`. The exchange format uses CamelCase `xsi:type` names;
 `_camel()` translates that, and `association-directed` → `Association`.
@@ -55,7 +55,7 @@ Fields in the metamodel:
 - card type: `archimate_element` (kebab id or `null`);
 - subtype: `subtypes[i].archimate_element` (wins over the card type);
 - relation type: `archimate_relationship` + `archimate_inverse` (bool: the
-  ArchiMate source is the relation's target).
+  ArchiMate® source is the relation's target).
 
 ## Publisher name (required for this key)
 
@@ -87,7 +87,7 @@ repository.
 
 ## Still to check
 
-- **Schema**: Archi reads ArchiMate 3.x; Turbo EA maps to ArchiMate 4. Test
+- **Schema**: Archi reads ArchiMate® 3.x; Turbo EA maps to ArchiMate® 4. Test
   with a small model in Archi whether the newer schemaLocation is needed.
 
 ## Diagrams as views (since 0.5.0)
@@ -106,7 +106,7 @@ adds `<views><diagrams>` to the exchange file:
 - a relation line (`<object relationType="…">`) becomes a
   `<connection xsi:type="Relationship">` with `relationshipRef`, matched on
   `(relationType, sourceCardId, targetCardId)`. When the matched relation type
-  has `archimate_inverse`, the connection is emitted in the ArchiMate direction
+  has `archimate_inverse`, the connection is emitted in the ArchiMate® direction
   (the `<relationships>` section was already inverted). A drawn line with no
   matching stored relation becomes `<connection xsi:type="Line">` with the
   drawn label as its `<label>`;
@@ -114,17 +114,17 @@ adds `<views><diagrams>` to the exchange file:
   `<node xsi:type="Container">` with their text as `<label>`;
 - coordinates are flattened to absolute top-left integers (the exchange XSD
   wants non-negative ints); `x`/`y` at 0 clamp, sizes round to ≥ 1;
-- `notation: "archimate"` (the on-screen ArchiMate notation flag) does not gate
-  the export by itself; the second checkbox **Only diagrams in ArchiMate
+- `notation: "archimate"` (the on-screen ArchiMate® notation flag) does not gate
+  the export by itself; the second checkbox **Only diagrams in ArchiMate®
   notation** filters on it.
 
-Validated with `xmllint` against the official ArchiMate 3.1 XSDs
+Validated with `xmllint` against the official ArchiMate® 3.1 XSDs
 (`archimate3_Diagram.xsd`); the XML with and without views validates. Note the
 XSD has no `name` **attribute** on `<view>` — the view name is a child element.
 
-## ArchiMate shapes without a card (since 0.5.1)
+## ArchiMate® shapes without a card (since 0.5.1)
 
-A diagram can contain draw.io ArchiMate stencil shapes that have no Turbo EA
+A diagram can contain draw.io ArchiMate® stencil shapes that have no Turbo EA
 card behind them (the GPP Woo diagram is the example: Product, Stuurgroep,
 Projectgroep, Implementatieoverleg). The cell then has no `cardId`; the style
 carries the element:
@@ -134,18 +134,18 @@ shape=mxgraph.archimate4.element;appType=product;archiDomain=business;
 ```
 
 By default such a shape is a plain `<node xsi:type="Container">` with its text
-as `<label>` (the 0.5.0 behaviour). With the third checkbox **ArchiMate shapes
+as `<label>` (the 0.5.0 behaviour). With the third checkbox **ArchiMate® shapes
 without a card as elements** the backend reads the stencil and makes it a real
 element:
 
 - the element type comes from `appType` plus `archiDomain` (the domain decides
   e.g. `collab` → `BusinessCollaboration` / `ApplicationCollaboration` /
   `TechnologyCollaboration`, `interface` → `ApplicationInterface` /
-  `BusinessInterface` / `TechnologyInterface`); the ArchiMate 3 stencil shape
+  `BusinessInterface` / `TechnologyInterface`); the ArchiMate® 3 stencil shape
   names (`mxgraph.archimate3.component`, …) are recognised too;
 - the element gets a synthetic identifier `shape-<diagram>-p<page>-<cell>` in
   `<elements>`, with the shape's text as its `<name>`, so the view node is an
-  `xsi:type="Element"` with an `elementRef` and shows the right ArchiMate
+  `xsi:type="Element"` with an `elementRef` and shows the right ArchiMate®
   symbol;
 - a `appType=generic` box, a layer box or a plain text label stays a
   Container;
@@ -181,7 +181,7 @@ Turbo EA:
 The base URL is the origin the extension page is loaded from
 (`window.location.origin`), sent by the frontend as `base_url`; without it the
 value is the relative path `/cards/<card-id>`. Synthetic elements made from a
-loose ArchiMate stencil (the 0.5.1 option) have no card behind them and
+loose ArchiMate® stencil (the 0.5.1 option) have no card behind them and
 therefore no card link. In Archi the property is **Properties** → *Turbo EA
 card*: select an element, open Properties, and the link is the value (copy it
 into a browser). `card_link_property` can be turned off in the request body for

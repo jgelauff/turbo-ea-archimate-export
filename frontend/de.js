@@ -1,14 +1,14 @@
 // Deutsche Texte. Wird verwendet, wenn Turbo EA auf Deutsch steht.
 export default {
-  "page.title": "ArchiMate-Export",
+  "page.title": "ArchiMate®-Export",
   "page.description":
-    "Exportiert das Repository in eine ArchiMate-Austauschdatei (.xml). " +
+    "Exportiert das Repository in eine ArchiMate®-Austauschdatei (.xml). " +
     "Die Zuordnung von Elementen und Beziehungen stammt aus dem Metamodell.",
   "page.includeArchived": "Archivierte Karten einschließen",
   "page.includeDiagrams": "Diagramme als Sichten exportieren",
-  "page.archimateOnly": "Nur Diagramme in ArchiMate-Notation",
+  "page.archimateOnly": "Nur Diagramme in ArchiMate®-Notation",
   "page.looseArchimate":
-    "ArchiMate-Elemente im Export anlegen für ArchiMate-Formen in Diagrammen " +
+    "ArchiMate®-Elemente im Export anlegen für ArchiMate®-Formen in Diagrammen " +
     "ohne Verknüpfung mit Turbo EA-Karten",
   "page.download": "XML herunterladen",
   "page.downloading": "Läuft…",
@@ -21,6 +21,6 @@ export default {
   "report.viewNodes": "Knoten",
   "report.viewConnections": "Verbindungen",
   "report.viewLines": "lose Linien",
-  "report.looseArchimate": "lose ArchiMate-Formen",
-  "route.label": "ArchiMate-Export",
+  "report.looseArchimate": "lose ArchiMate®-Formen",
+  "route.label": "ArchiMate®-Export",
 };
