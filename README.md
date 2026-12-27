@@ -1,189 +1,106 @@
-# ArchiMate Export (Turbo EA extension)
+# ArchiMate Export for Turbo EA
 
-Self-built Turbo EA extension (`local-` key) that exports the repository to the
-ArchiMate Exchange File Format (XML). Shown in Turbo EA as **ArchiMate Export**.
+This extension adds a page **ArchiMate Export** (under Reports) to Turbo EA. It writes the
+repository to a single XML file in The Open Group's *ArchiMate Model Exchange File Format*,
+which you can open in Archi and other ArchiMate tools.
 
-## Files
+The export follows the ArchiMate mapping that already exists in your metamodel: each card
+type has an ArchiMate element type and each relation type an ArchiMate relationship (set in
+Admin → Metamodel). Cards of a type without a mapping are skipped and listed in the report.
+Every exported element carries a property with a link back to the card in Turbo EA.
 
-- `extension.json` — manifest (key, capabilities, grants, permissions, entrypoints)
-- `backend/` — Python package `turbo_ext_local_archimate_export` with the
-  FastAPI router and the XML builder
-- `frontend/entry.js` — UI page with a download button (React/MUI from
-  `window.TurboEA.sdk`)
-- `frontend/i18n.js` — translation bundles and helpers
-- `frontend/en.js` — English strings (source language)
-- `frontend/nl.js` — Dutch strings
-- `wheels/` — the built `py3-none-any` wheel lands here
-- `dist/` — the signed bundle (`.teax`)
-- `CHANGELOG.md` — release notes for Turbo EA
+## Install
 
-## Languages
+The extension is published in the Turbo EA community extensions library and the bundle is
+signed with the publisher's own key. An instance only installs it once its operator trusts
+that key.
 
-The extension's own texts are English. `frontend/nl.js` holds the Dutch
-strings. The UI follows Turbo EA's own language setting through
-`useTranslation()` (react-i18next from the host app: `i18n.language`, e.g.
-`en`, `nl`, `de`). Since 0.6.1 there is no language picker on the page any
-more: the extension always takes Turbo EA's language. The bundles cover the
-built-in Turbo EA locales (de, fr, es, it, pt, zh, ru, da, ar) and the two
-community languages Dutch (nl) and Swedish (sv); every bundle has the same
-keys and the fallback for an unknown language is English.
+1. On the server, add the publisher's public key to `.env`:
 
-## Architecture (after source-code research)
+   ```
+   EXTENSION_LOCAL_PUBLIC_KEYS=jgelauff=u6lO4xGZnahrG/jVEcnqWJcRe8sCYogBFQ2WzqaI5Qg=
+   ```
 
-The SDK bridge `ctx.data.get_card_types()` / `get_relation_types()` does **not**
-return the ArchiMate mapping: `data_service._card_type_to_dict()` has no
-`archimate_element` and `_relation_type_to_dict()` has no
-`archimate_relationship` / `archimate_inverse`. The core endpoints
-`GET /api/v1/metamodel/types` and `/api/v1/metamodel/relation-types` do
-(`metamodel._serialize_type` / `_serialize_relation_type`).
+   If the variable already holds keys, add this one after a comma. Restart the backend so
+   the new setting is read (`docker compose up -d backend`).
+2. In Turbo EA open **Admin → Extensions → Community**, pick **ArchiMate Export** and
+   install it. On an instance without access to the community list, download the `.teax`
+   bundle from the release page and use **Admin → Extensions → Installed → Install from
+   file**.
+3. Give the permission `ext.local-jgelauff--archimate-export.export` to the roles that may
+   export (Admin → Users & Roles). Users without it do not see the page.
+4. Reload the page. **ArchiMate Export** is in the Reports menu.
 
-Therefore:
+## Using the page
 
-1. The UI fetches `/metamodel/types` and `/metamodel/relation-types` with the
-   `api` client (the user's session, so allowed) and POSTs them to the
-   extension route.
-2. The extension reads cards and relations through `ctx.data` (grant
-   `core.cards.read`) and builds the XML.
+The page has four checkboxes and a **Download XML** button. All are off by default, so the
+plain export contains the elements and relationships only.
 
-The mapping values are **kebab-case ids** from the ArchiMate 4 library
-(`services/archimate.py`), for example `application-component`, `serving`,
-`association-directed`. The exchange format uses CamelCase `xsi:type` names;
-`_camel()` translates that, and `association-directed` → `Association`.
+| Option | What it does |
+|---|---|
+| Include archived cards | Also exports cards that are archived. |
+| Export diagrams as views | Adds every Turbo EA diagram as an ArchiMate view, so the drawings come along with the model. A diagram with more than one page gives one view per page. |
+| Only diagrams in ArchiMate notation | Limits the views to diagrams that are drawn in ArchiMate notation. Only available when diagrams are exported. |
+| Create ArchiMate elements in the export for ArchiMate shapes in diagrams without a link to Turbo EA cards | For diagrams that contain ArchiMate shapes that are not linked to a card: the shape becomes a real ArchiMate element in the model instead of a grouped box. Only available when diagrams are exported. |
 
-Fields in the metamodel:
+After the download the page shows a short report: how many elements and relationships were
+written, how many cards were skipped and why (card types or relation types without an
+ArchiMate mapping), and, when diagrams are included, how many views, nodes, connections
+and loose lines the file holds.
 
-- card type: `archimate_element` (kebab id or `null`);
-- subtype: `subtypes[i].archimate_element` (wins over the card type);
-- relation type: `archimate_relationship` + `archimate_inverse` (bool: the
-  ArchiMate source is the relation's target).
+### Diagrams as views
 
-## Publisher name (required for this key)
+A drawing in Turbo EA is a diagram of shapes and lines. When it was made by placing cards
+on the canvas, the export can link every shape back to its card and every line to the
+relationship it represents:
 
-The extension key is `local-jgelauff--archimate-export`: the shape
-`local-<publisher>--<name>` is reserved for a **named** publisher. Such a bundle
-only installs when the operator also lists the key by name:
+- a card on the canvas becomes an element node that refers to the exported element, so it
+  shows with its ArchiMate symbol in Archi;
+- a line between two cards becomes a relationship connection. Its direction follows the
+  ArchiMate direction of the relationship (the relation type's "inverse" setting is taken
+  into account);
+- a line that does not correspond to a stored relationship in the repository is kept as a
+  plain line with its label, so nothing is lost from the drawing;
+- a shape without a card (a layer box, a text label, a plain rectangle) is kept as a group
+  with its text as label.
 
-```
-EXTENSION_LOCAL_PUBLIC_KEYS=jgelauff=<public key>
-```
+Diagrams in which the shapes are not linked to cards — for example a drawing built from
+free ArchiMate stencils such as Product or Business Collaboration — show up as group boxes
+unless the fourth option is on. With that option the stencil is recognised and each such
+shape becomes a real element of the model, with its own type and the text on the shape as
+its name. Those elements are only part of the export file: they do not exist in Turbo EA,
+so importing the file into Archi adds them as new elements. Leave the option off if the
+file should contain the repository and nothing more.
 
-An unnamed entry (just the key) trusts only plain `local-<name>` extensions and
-refuses this bundle. Signing keys are kept locally and are not part of this
-repository.
+### Link back to the card
 
-## Build and install
+Every element that comes from a card gets the property **Turbo EA card** with the URL of
+that card on your instance (for example `https://turbo.example/cards/<id>`). In Archi you
+find it on an element under **Properties**; copy the value into a browser to open the card.
+The URL is built from the address the Turbo EA page was opened on, so it works for any
+host name. Elements that come from loose ArchiMate shapes (the fourth option) have no card
+and therefore no link property.
 
-1. **Key pair** (once) with `scripts/extension-tools/teax.py` from the
-   Turbo EA repository. Put the public key in `EXTENSION_LOCAL_PUBLIC_KEYS` on
-   the Turbo EA server and restart the backend (use `docker compose up -d
-   backend`; `restart` does not reload `.env`).
-2. **Lint**: `python scripts/extension-tools/teax.py lint .`
-3. **Wheel**: `pip wheel --no-deps -w wheels ./backend`
-4. **Pack and sign**: `python scripts/extension-tools/teax.py pack . --key-file signing.key --out dist/local-jgelauff--archimate-export-0.3.0.teax`
-5. **Upload**: Admin → Extensions → Installed → Install from file… (or POST
-   `/api/v1/admin/extensions/install`), then apply, then restart the backend.
-6. **Grant the permission** `ext.local-jgelauff--archimate-export.export` to the
-   roles that may export (Admin → Users & Roles).
+## Notes and limits
 
-## Still to check
+- The exchange file follows the ArchiMate 3.1 XSD that The Open Group publishes for the
+  Model Exchange File Format; there is no separate schema for ArchiMate 4. The type names
+  in the file come from the ArchiMate mapping of the metamodel, which in current Turbo EA
+  releases follows ArchiMate 4. Archi opens the file as a normal 3.x exchange model.
+- Cards of a card type without an ArchiMate element, and relations of a relation type
+  without an ArchiMate relationship, are skipped and counted in the report; the file stays
+  valid.
+- A card that is not exported (hidden card type, archived when archived cards are
+  excluded) is left out of the views as well.
+- The extension reads cards and relations through the Turbo EA extension SDK
+  (`core.cards.read`) and fetches the metamodel and the diagrams with the signed-in user's
+  own session. It changes nothing in the repository and writes to no other service.
+- The page follows the language setting of Turbo EA: English, Dutch, Swedish, German,
+  French, Spanish, Italian, Portuguese, Chinese, Russian, Danish and Arabic.
+- If two diagrams in Turbo EA carry the same name, both appear as views in the file; the
+  export does not merge diagrams.
 
-- **Schema**: Archi reads ArchiMate 3.x; Turbo EA maps to ArchiMate 4. Test
-  with a small model in Archi whether the newer schemaLocation is needed.
+## Licence
 
-## Diagrams as views (since 0.5.0)
-
-The page has an optional checkbox **Export diagrams as views**. When set, the
-frontend fetches `GET /diagrams` and every `GET /diagrams/{id}` with the signed-in
-user's session (the SDK has no diagrams bridge, so there is no
-`core.diagrams.read` grant to ask for) and posts the payloads along. The backend
-adds `<views><diagrams>` to the exchange file:
-
-- a DrawIO page becomes one `<view xsi:type="Diagram">`; a multi-page diagram
-  becomes one view per page;
-- a card cell (`<object cardId="…">`) becomes `<node xsi:type="Element">` with
-  `elementRef="id-<uuid>"`; a card that is not in the export (hidden type,
-  archived) is skipped and counted in the report;
-- a relation line (`<object relationType="…">`) becomes a
-  `<connection xsi:type="Relationship">` with `relationshipRef`, matched on
-  `(relationType, sourceCardId, targetCardId)`. When the matched relation type
-  has `archimate_inverse`, the connection is emitted in the ArchiMate direction
-  (the `<relationships>` section was already inverted). A drawn line with no
-  matching stored relation becomes `<connection xsi:type="Line">` with the
-  drawn label as its `<label>`;
-- free shapes (layer boxes, plain rectangles) become
-  `<node xsi:type="Container">` with their text as `<label>`;
-- coordinates are flattened to absolute top-left integers (the exchange XSD
-  wants non-negative ints); `x`/`y` at 0 clamp, sizes round to ≥ 1;
-- `notation: "archimate"` (the on-screen ArchiMate notation flag) does not gate
-  the export by itself; the second checkbox **Only diagrams in ArchiMate
-  notation** filters on it.
-
-Validated with `xmllint` against the official ArchiMate 3.1 XSDs
-(`archimate3_Diagram.xsd`); the XML with and without views validates. Note the
-XSD has no `name` **attribute** on `<view>` — the view name is a child element.
-
-## ArchiMate shapes without a card (since 0.5.1)
-
-A diagram can contain draw.io ArchiMate stencil shapes that have no Turbo EA
-card behind them (the GPP Woo diagram is the example: Product, Stuurgroep,
-Projectgroep, Implementatieoverleg). The cell then has no `cardId`; the style
-carries the element:
-
-```
-shape=mxgraph.archimate4.element;appType=product;archiDomain=business;
-```
-
-By default such a shape is a plain `<node xsi:type="Container">` with its text
-as `<label>` (the 0.5.0 behaviour). With the third checkbox **ArchiMate shapes
-without a card as elements** the backend reads the stencil and makes it a real
-element:
-
-- the element type comes from `appType` plus `archiDomain` (the domain decides
-  e.g. `collab` → `BusinessCollaboration` / `ApplicationCollaboration` /
-  `TechnologyCollaboration`, `interface` → `ApplicationInterface` /
-  `BusinessInterface` / `TechnologyInterface`); the ArchiMate 3 stencil shape
-  names (`mxgraph.archimate3.component`, …) are recognised too;
-- the element gets a synthetic identifier `shape-<diagram>-p<page>-<cell>` in
-  `<elements>`, with the shape's text as its `<name>`, so the view node is an
-  `xsi:type="Element"` with an `elementRef` and shows the right ArchiMate
-  symbol;
-- a `appType=generic` box, a layer box or a plain text label stays a
-  Container;
-- the report counts them in `views.loose_archimate`.
-
-The option only does something when **Export diagrams as views** is on; the
-default export is unchanged. The synthetic elements are part of the model in
-the file but do not exist in Turbo EA, so importing the file into Archi adds
-them as new elements.
-
-## Card link property (since 0.6.0)
-
-Every exported element carries a property with the link to its card in
-Turbo EA:
-
-```xml
-<propertyDefinitions>
-  <propertyDefinition identifier="prop-turboea-card" type="string">
-    <name>Turbo EA card</name>
-  </propertyDefinition>
-</propertyDefinitions>
-...
-<element identifier="id-<uuid>" xsi:type="ApplicationComponent">
-  <name>Openzaak</name>
-  <properties>
-    <property propertyDefinitionRef="prop-turboea-card">
-      <value>https://ea.example/cards/<uuid></value>
-    </property>
-  </properties>
-</element>
-```
-
-The base URL is the origin the extension page is loaded from
-(`window.location.origin`), sent by the frontend as `base_url`; without it the
-value is the relative path `/cards/<card-id>`. Synthetic elements made from a
-loose ArchiMate stencil (the 0.5.1 option) have no card behind them and
-therefore no card link. In Archi the property is **Properties** → *Turbo EA
-card*: select an element, open Properties, and the link is the value (copy it
-into a browser). `card_link_property` can be turned off in the request body for
-an export without the property; the page always sends it as true.
-
+MIT, see `LICENSE`. Source code and developer notes: see the `turbo-ea-archimate-export`
+repository of `jgelauff` on GitHub.

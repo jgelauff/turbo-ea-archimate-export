@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.2] - 2026-12-27
+
+### Changed
+- README is now a user guide: what the page offers, how diagrams become views, the link back to the card. The technical/developer notes moved to `DEVELOPING.md`.
+
+
 ## [0.6.1] - 2026-12-27
 
 ### Changed
