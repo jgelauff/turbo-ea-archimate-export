@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.1] - 2026-12-27
+
+### Changed
+- The language picker on the page is gone: the extension always follows Turbo EA's own language setting.
+- Text bundles for all built-in Turbo EA locales (de, fr, es, it, pt, zh, ru, da, ar) and the community languages Dutch (nl) and Swedish (sv); every bundle has the same keys, fallback is English.
+- The export options are stacked under each other; the two diagram options are indented under "Export diagrams as views" and disabled while that is off.
+- The wording of the loose-shapes option: "Create ArchiMate elements in the export for ArchiMate shapes in diagrams without a link to Turbo EA cards".
+
+### Removed
+- The page-level language selector and its strings (`language.*`).
+
+
 ## [0.6.0] - 2026-12-27
 
 ### Added

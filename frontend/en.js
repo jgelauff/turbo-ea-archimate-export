@@ -7,7 +7,9 @@ export default {
   "page.includeArchived": "Include archived cards",
   "page.includeDiagrams": "Export diagrams as views",
   "page.archimateOnly": "Only diagrams in ArchiMate notation",
-  "page.looseArchimate": "ArchiMate shapes without a card as elements",
+  "page.looseArchimate":
+    "Create ArchiMate elements in the export for ArchiMate shapes in diagrams " +
+    "without a link to Turbo EA cards",
   "page.download": "Download XML",
   "page.downloading": "Working…",
   "report.elements": "Elements",
@@ -20,9 +22,5 @@ export default {
   "report.viewConnections": "connections",
   "report.viewLines": "loose lines",
   "report.looseArchimate": "loose ArchiMate shapes",
-  "language.label": "Language",
-  "language.app": "Application language",
-  "language.en": "English",
-  "language.nl": "Nederlands",
   "route.label": "ArchiMate export",
 };

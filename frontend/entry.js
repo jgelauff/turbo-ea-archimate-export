@@ -1,4 +1,4 @@
-import { BUNDLES, LANGS, appLocale, bundleLang, translate } from "./i18n.js";
+import { BUNDLES, appLocale, bundleLang, translate } from "./i18n.js";
 
 const { React, mui, api, useTranslation } = window.TurboEA.sdk;
 const h = React.createElement;
@@ -6,13 +6,10 @@ const h = React.createElement;
 const KEY = "local-jgelauff--archimate-export";
 
 function ArchimateExportPage() {
-  // Turbo EA's own language setting (react-i18next from the host app).
+  // Turbo EA's own language setting (react-i18next from the host app). The
+  // extension has no language picker of its own: it always follows the app.
   const { i18n } = useTranslation();
-  const appLang = bundleLang((i18n && i18n.language) || appLocale());
-  // The extension's own language option: "app" or an explicit language code.
-  const [langChoice, setLangChoice] = React.useState("app");
-  const lang =
-    langChoice === "app" ? appLang : BUNDLES[langChoice] ? langChoice : "en";
+  const lang = bundleLang((i18n && i18n.language) || appLocale());
   const bundle = BUNDLES[lang] || BUNDLES.en;
   const t = (key) => translate(bundle, key);
 
@@ -79,6 +76,26 @@ function ArchimateExportPage() {
     }
   };
 
+  // One checkbox row; the diagram-related ones are indented under the
+  // "Export diagrams as views" option and disabled while it is off.
+  const option = (checked, setChecked, labelKey, indented, disabled) =>
+    h(
+      mui.FormControlLabel,
+      {
+        sx: indented ? { ml: 3, alignItems: "flex-start" } : { alignItems: "flex-start" },
+        control: h(mui.Checkbox, {
+          checked: checked,
+          disabled: !!disabled,
+          onChange: (e) => setChecked(e.target.checked),
+        }),
+        label: h(
+          mui.Typography,
+          { variant: "body2", sx: { pt: 1.2, lineHeight: 1.4 } },
+          t(labelKey)
+        ),
+      }
+    );
+
   return h(
     mui.Box,
     { sx: { p: 3, maxWidth: 720 } },
@@ -89,69 +106,16 @@ function ArchimateExportPage() {
       t("page.description")
     ),
     h(
-      mui.FormControl,
-      { size: "small", sx: { mb: 2, minWidth: 240 } },
-      h(mui.InputLabel, { id: "archimate-export-lang-label" }, t("language.label")),
-      h(
-        mui.Select,
-        {
-          labelId: "archimate-export-lang-label",
-          label: t("language.label"),
-          value: langChoice,
-          onChange: (e) => setLangChoice(e.target.value),
-        },
-        h(mui.MenuItem, { value: "app" }, t("language.app")),
-        LANGS.map((code) =>
-          h(mui.MenuItem, { key: code, value: code }, t("language." + code))
-        )
-      )
-    ),
-    h(
-      mui.FormControlLabel,
-      {
-        control: h(mui.Checkbox, {
-          checked: includeArchived,
-          onChange: (e) => setIncludeArchived(e.target.checked),
-        }),
-        label: t("page.includeArchived"),
-      }
-    ),
-    h(
-      mui.FormControlLabel,
-      {
-        control: h(mui.Checkbox, {
-          checked: includeDiagrams,
-          onChange: (e) => setIncludeDiagrams(e.target.checked),
-        }),
-        label: t("page.includeDiagrams"),
-      }
-    ),
-    h(
-      mui.FormControlLabel,
-      {
-        control: h(mui.Checkbox, {
-          checked: archimateOnly,
-          disabled: !includeDiagrams,
-          onChange: (e) => setArchimateOnly(e.target.checked),
-        }),
-        label: t("page.archimateOnly"),
-      }
-    ),
-    h(
-      mui.FormControlLabel,
-      {
-        sx: { ml: 3 },
-        control: h(mui.Checkbox, {
-          checked: looseArchimate,
-          disabled: !includeDiagrams,
-          onChange: (e) => setLooseArchimate(e.target.checked),
-        }),
-        label: t("page.looseArchimate"),
-      }
+      mui.Box,
+      { sx: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5, mb: 1 } },
+      option(includeArchived, setIncludeArchived, "page.includeArchived", false, false),
+      option(includeDiagrams, setIncludeDiagrams, "page.includeDiagrams", false, false),
+      option(archimateOnly, setArchimateOnly, "page.archimateOnly", true, !includeDiagrams),
+      option(looseArchimate, setLooseArchimate, "page.looseArchimate", true, !includeDiagrams)
     ),
     h(
       mui.Box,
-      { sx: { mt: 1 } },
+      { sx: { mt: 2 } },
       h(
         mui.Button,
         { variant: "contained", onClick: run, disabled: busy },
@@ -188,8 +152,8 @@ function ArchimateExportPage() {
   );
 }
 
-// Menu label: follows the app language; an explicit language pick inside the
-// page is per-visit state and cannot change the menu entry after the fact.
+// Menu label: follows the app language; the extension has no language picker
+// of its own.
 const routeLang = bundleLang(appLocale());
 
 window.TurboEA.register(KEY, {

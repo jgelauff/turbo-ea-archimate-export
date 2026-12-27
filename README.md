@@ -22,10 +22,11 @@ ArchiMate Exchange File Format (XML). Shown in Turbo EA as **ArchiMate Export**.
 The extension's own texts are English. `frontend/nl.js` holds the Dutch
 strings. The UI follows Turbo EA's own language setting through
 `useTranslation()` (react-i18next from the host app: `i18n.language`, e.g.
-`en`, `nl`, `de`). The page also has its own language picker ("Application
-language" or an explicit language) so a user can override the app language
-for this page without changing the workspace setting. The fallback for an
-unknown language is English.
+`en`, `nl`, `de`). Since 0.6.1 there is no language picker on the page any
+more: the extension always takes Turbo EA's language. The bundles cover the
+built-in Turbo EA locales (de, fr, es, it, pt, zh, ru, da, ar) and the two
+community languages Dutch (nl) and Swedish (sv); every bundle has the same
+keys and the fallback for an unknown language is English.
 
 ## Architecture (after source-code research)
 

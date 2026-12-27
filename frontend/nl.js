@@ -1,4 +1,4 @@
-// Nederlandse teksten. Wordt gebruikt als de taaloptie op Nederlands staat.
+// Nederlandse teksten. Wordt gebruikt als Turbo EA op Nederlands staat.
 export default {
   "page.title": "ArchiMate-export",
   "page.description":
@@ -7,7 +7,9 @@ export default {
   "page.includeArchived": "Inclusief gearchiveerde kaarten",
   "page.includeDiagrams": "Diagrammen als views meenemen",
   "page.archimateOnly": "Alleen diagrammen in ArchiMate-notatie",
-  "page.looseArchimate": "ArchiMate-vormen zonder kaart als elementen",
+  "page.looseArchimate":
+    "ArchiMate-elementen aanmaken in de export voor ArchiMate-vormen in " +
+    "diagrammen zonder koppeling met Turbo EA-kaarten",
   "page.download": "XML downloaden",
   "page.downloading": "Bezig…",
   "report.elements": "Elementen",
@@ -20,9 +22,5 @@ export default {
   "report.viewConnections": "verbindingen",
   "report.viewLines": "losse lijnen",
   "report.looseArchimate": "losse ArchiMate-vormen",
-  "language.label": "Taal",
-  "language.app": "Programmataal",
-  "language.en": "English",
-  "language.nl": "Nederlands",
   "route.label": "ArchiMate-export",
 };
