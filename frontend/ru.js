@@ -17,6 +17,8 @@ export default {
   "report.skipped": "Пропущенные карточки",
   "report.unmappedCardTypes": "Несопоставленные типы карточек",
   "report.unmappedRelationTypes": "Несопоставленные типы связей",
+  "report.invalidRelationships": "Недопустимые связи (записаны как ассоциация)",
+  "report.asAssociation": "как ассоциация",
   "report.views": "Представления",
   "report.viewNodes": "узлы",
   "report.viewConnections": "соединения",

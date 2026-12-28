@@ -17,6 +17,8 @@ export default {
   "report.skipped": "Overgeslagen kaarten",
   "report.unmappedCardTypes": "Niet-gemapte kaarttypen",
   "report.unmappedRelationTypes": "Niet-gemapte relatietypen",
+  "report.invalidRelationships": "Ongeldige relaties (als associatie geschreven)",
+  "report.asAssociation": "als associatie",
   "report.views": "Views",
   "report.viewNodes": "nodes",
   "report.viewConnections": "verbindingen",

@@ -228,3 +228,55 @@ Details:
 - Test harness: `scratch-views/test_v070.py` builds the four combinations from the
   saved payloads; all four validate against the ArchiMate 3.1 XSDs
   (`archimate3_Model.xsd` + `archimate3_Diagram.xsd`, with `xml.xsd` local).
+
+## Relationship matrix check (since 0.8.0)
+
+The metamodel can map a relation to an ArchiMate® relationship that the standard
+does not allow between the element types the cards map to (for example
+`relAppToBizCtx` → Serving with a BusinessContext that has the `valueStream`
+subtype, which is a ValueStream; or `relAppToITC` with `archimate_inverse` and an
+ITComponent that has the `aiModel` subtype, which is an Artifact). Archi's model
+checker (*Illegal relation*) rejects those.
+
+`archimate_matrix.py` is a small module that carries Archi's relationship matrix
+(`com.archimatetool.model/model/relationships.xml`, version 3.2, the same table
+`RelationshipsMatrix` / `InvalidRelationsChecker` use):
+
+- `_CONCEPTS` — the 62 ArchiMate concept names (columns, in order);
+- `_ROWS` — one string per source concept, the 62 cells in `_CONCEPTS` order
+  separated by a space; each cell is the set of key letters, `-` means no
+  relationship allowed for the pair;
+- `KEY_TO_RELATIONSHIP` — the key letters (`a` Access, `c` Composition,
+  `f` Flow, `g` Aggregation, `i` Assignment, `n` Influence, `o` Association,
+  `r` Realization, `s` Specialization, `t` Triggering, `v` Serving);
+- `is_valid(source_type, target_type, relationship)` — the check; unknown
+  types or names are not valid;
+- `fallback_relationship(...)` — `Association` when the pair allows it (every
+  element pair does), else `None`.
+
+In `build_model`:
+
+- every relationship is checked after the optional `archimate_inverse` swap,
+  using the element types of the two cards (`exported_type`); when the
+  configured relationship is not valid and `Association` is, the relationship
+  is written as `Association` (same source/target/identifier, name and
+  properties unchanged) and counted; when no relationship is allowed for the
+  pair at all it is left out and counted as skipped;
+- the report gets an `invalid_relationships` block: `count`, `replaced`,
+  `skipped`, and `detail` (per original relationship, replacement and element
+  types, sorted by count). Only present when something was changed;
+- the hierarchy export checks the Aggregation/Composition too; an invalid one
+  is skipped and the report's `hierarchy.skipped_detail.invalid_relationship`
+  counts it (next to `grouping`, `cycle`, …). It is not turned into an
+  Association: the hierarchy means "part of";
+- the page shows the count in the report line (`report.invalidRelationships`,
+  `report.asAssociation`).
+
+To update the table when Archi changes `relationships.xml`, regenerate `_ROWS`
+from the `source`/`target` elements of that file (`relations` attribute, `-`
+for a missing value) with the same `_CONCEPTS` order.
+
+Test harness: `scratch-views/test_v080_matrix.py` rebuilds a model from the
+0.7.2 export Archi complained about (`turbo-ea-archimate-exchange(17).xml`),
+checks that no written relationship is invalid and that the report counts match;
+the output validates against the ArchiMate 3.1 XSDs (`archimate3_Diagram.xsd`).

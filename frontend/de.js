@@ -17,6 +17,8 @@ export default {
   "report.skipped": "Übersprungene Karten",
   "report.unmappedCardTypes": "Nicht zugeordnete Kartentypen",
   "report.unmappedRelationTypes": "Nicht zugeordnete Beziehungstypen",
+  "report.invalidRelationships": "Ungültige Beziehungen (als Assoziation geschrieben)",
+  "report.asAssociation": "als Assoziation",
   "report.views": "Sichten",
   "report.viewNodes": "Knoten",
   "report.viewConnections": "Verbindungen",

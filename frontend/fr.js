@@ -17,6 +17,8 @@ export default {
   "report.skipped": "Cartes ignorées",
   "report.unmappedCardTypes": "Types de carte non mappés",
   "report.unmappedRelationTypes": "Types de relation non mappés",
+  "report.invalidRelationships": "Relations invalides (écrites comme association)",
+  "report.asAssociation": "comme association",
   "report.views": "Vues",
   "report.viewNodes": "nœuds",
   "report.viewConnections": "connexions",

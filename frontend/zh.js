@@ -16,6 +16,8 @@ export default {
   "report.skipped": "跳过的卡片",
   "report.unmappedCardTypes": "未映射的卡片类型",
   "report.unmappedRelationTypes": "未映射的关系类型",
+  "report.invalidRelationships": "无效的关系（写为关联）",
+  "report.asAssociation": "写为关联",
   "report.views": "视图",
   "report.viewNodes": "节点",
   "report.viewConnections": "连接",

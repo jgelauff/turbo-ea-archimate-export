@@ -32,6 +32,8 @@ from app.services.extensions.sdk import (
     require_permission,
 )
 
+from . import archimate_matrix as matrix
+
 KEY = "local-jgelauff--archimate-export"
 EXPORT = f"ext.{KEY}.export"
 
@@ -81,7 +83,7 @@ CARD_LINK_PROP_NAME = "Turbo EA card"
 # Derived, read-only fields (hierarchyLevel, capabilityLevel) are NOT exported:
 # they follow from parent_id and Turbo EA recomputes them on every write.
 
-EXPORT_VERSION = "0.7.2"
+EXPORT_VERSION = "0.8.0"
 
 P_TEA_CARD_TYPE = "tea-card-type"
 P_TEA_SUBTYPE = "tea-subtype"
@@ -1186,6 +1188,11 @@ def build_model(
     # (Aggregation|Composition) pairs already in <relationships>, either way
     # round: the hierarchy export must not draw a second diamond over them.
     structural_pairs: set[frozenset[str]] = set()
+    # Relationships whose metamodel mapping is not allowed by the ArchiMate
+    # matrix for the element types the cards map to: counted and reported,
+    # and written as Association instead (see archimate_matrix.py).
+    invalid_count = 0
+    invalid_detail: dict[tuple[str, str, str, str], int] = {}
     for rel in relations:
         rtype = _attr(rel, "type") or ""
         rel_name, inverse = _rel_relationship(relation_types.get(rtype, {}))
@@ -1198,6 +1205,19 @@ def build_model(
             continue  # card not exported (e.g. hidden type or archived)
         if inverse:
             source, target = target, source
+        wanted = rel_name
+        source_type = exported_type.get(source)
+        target_type = exported_type.get(target)
+        if not matrix.is_valid(source_type, target_type, wanted):
+            replacement = matrix.fallback_relationship(source_type, target_type, wanted)
+            invalid_count += 1
+            key = (wanted, replacement or "", source_type or "", target_type or "")
+            invalid_detail[key] = invalid_detail.get(key, 0) + 1
+            if replacement is None:
+                # No allowed relationship exists for this pair at all:
+                # leaving it out keeps the model valid.
+                continue
+            rel_name = replacement
         rel_el = ET.SubElement(
             rels,
             "relationship",
@@ -1252,6 +1272,7 @@ def build_model(
             return False
 
         skipped["cycle"] = 0
+        skipped["invalid_relationship"] = 0
         for parent, child, label in links:
             if closes_cycle(parent, child):
                 skipped["cycle"] += 1
@@ -1270,6 +1291,14 @@ def build_model(
             rel_type = (
                 "Composition" if parent_type == "WorkPackage" else HIERARCHY_RELATIONSHIP
             )
+            if not matrix.is_valid(parent_type, child_type, rel_type):
+                # The card hierarchy says part-of, but the element types the
+                # cards map to do not allow that relationship in the ArchiMate
+                # matrix (e.g. BusinessActor -> Location for an Organization
+                # with a region subtype). No Association substitute: that
+                # would turn "part of" into "is associated with".
+                skipped["invalid_relationship"] += 1
+                continue
             rel_el = ET.SubElement(
                 rels,
                 "relationship",
@@ -1328,6 +1357,25 @@ def build_model(
         "unmapped_card_types": sorted(unmapped_types),
         "unmapped_relation_types": sorted(unmapped_relations),
     }
+    if invalid_count:
+        skipped_invalid = sum(v for k, v in invalid_detail.items() if k[1] == "")
+        report["invalid_relationships"] = {
+            "count": invalid_count,
+            "replaced": invalid_count - skipped_invalid,
+            "skipped": skipped_invalid,
+            "detail": [
+                {
+                    "relationship": wanted,
+                    "replacement": replacement or None,
+                    "source_type": source_type,
+                    "target_type": target_type,
+                    "count": n,
+                }
+                for (wanted, replacement, source_type, target_type), n in sorted(
+                    invalid_detail.items(), key=lambda kv: (-kv[1], kv[0])
+                )
+            ],
+        }
     if export_properties:
         report["property_definitions"] = len(defs.defs)
     if hierarchy_report is not None:

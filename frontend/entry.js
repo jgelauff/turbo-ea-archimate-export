@@ -144,6 +144,18 @@ function ArchimateExportPage() {
             ? " · " + t("report.unmappedRelationTypes") + ": " +
               report.unmapped_relation_types.join(", ")
             : "") +
+          (report.invalid_relationships
+            ? " · " + t("report.invalidRelationships") + ": " +
+              report.invalid_relationships.count +
+              (report.invalid_relationships.replaced
+                ? " (" + t("report.asAssociation") + ": " +
+                  report.invalid_relationships.replaced + ")"
+                : "") +
+              (report.invalid_relationships.skipped
+                ? " (" + t("report.hierarchySkipped") + ": " +
+                  report.invalid_relationships.skipped + ")"
+                : "")
+            : "") +
           (report.hierarchy
             ? " · " + t("report.hierarchy") + ": " + report.hierarchy.relationships +
               (report.hierarchy.skipped

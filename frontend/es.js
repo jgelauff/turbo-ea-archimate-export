@@ -17,6 +17,8 @@ export default {
   "report.skipped": "Tarjetas omitidas",
   "report.unmappedCardTypes": "Tipos de tarjeta sin mapear",
   "report.unmappedRelationTypes": "Tipos de relación sin mapear",
+  "report.invalidRelationships": "Relaciones no válidas (escritas como asociación)",
+  "report.asAssociation": "como asociación",
   "report.views": "Vistas",
   "report.viewNodes": "nodos",
   "report.viewConnections": "conexiones",

@@ -47,10 +47,42 @@ plain export contains the elements and relationships only.
 
 After the download the page shows a short report: how many elements and relationships were
 written, how many cards were skipped and why (card types or relation types without an
-ArchiMate® mapping), and, when diagrams are included, how many views, nodes, connections
+ArchiMate® mapping), how many relationships were written as Association because the
+metamodel's relationship is not allowed between the ArchiMate® element types the cards map
+to, and, when diagrams are included, how many views, nodes, connections
 and loose lines the file holds. With the hierarchy option it also shows how many hierarchy
 links were written and skipped and how many cards carry a hierarchy level that disagrees
 with the depth of their parent chain.
+
+### Relationship types the ArchiMate® standard does not allow
+
+The mapping of the metamodel is followed, but the ArchiMate® standard does not allow every
+relationship between every pair of element types. Turbo EA can express more than the
+standard: the relation type `relAppToBizCtx` is a Serving relationship for a BusinessContext,
+which is a Business Function by default, but a BusinessContext with the *valueStream*
+subtype is exported as an ArchiMate® Value Stream, and no Serving relationship exists from
+an Application Component to a Value Stream. The same holds for an ITComponent with the
+*aiModel* subtype (an Artifact): the Serving relationship towards the application cannot be
+written, because ArchiMate® has no Serving from an Artifact. Archi's model checker reports
+these as *Illegal relation*.
+
+The export therefore checks every relationship against the ArchiMate® relationship matrix
+(the same table Archi uses) before writing it:
+
+- the relationship is written as usual when the matrix allows it for the two element types;
+- otherwise it is written as **Association**, the one relationship the standard allows
+  between all elements, and counted in the report; the file keeps the relationship with
+  its original name, properties and relation type, so nothing is lost;
+- a hierarchy link (the *Export the card hierarchy as aggregation relationships* option)
+  whose Aggregation/Composition is not allowed between the two element types is left out
+  rather than turned into an Association: the hierarchy says "part of", and an Association
+  would say the opposite. Such links are counted under *skipped* in the report, just like a
+  Grouping link. The most common case is an Organization with a region subtype: the card is
+  an ArchiMate® Location, and a Business Actor may not aggregate a Location.
+
+The report counts the changed relationships (by original relationship and element types)
+and the page shows the total. The element and relationship types themselves are not
+changed: the file still says what the metamodel says.
 
 ### Diagrams as views
 

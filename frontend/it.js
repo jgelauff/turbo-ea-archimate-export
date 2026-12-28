@@ -17,6 +17,8 @@ export default {
   "report.skipped": "Schede saltate",
   "report.unmappedCardTypes": "Tipi di scheda non mappati",
   "report.unmappedRelationTypes": "Tipi di relazione non mappati",
+  "report.invalidRelationships": "Relazioni non valide (scritte come associazione)",
+  "report.asAssociation": "come associazione",
   "report.views": "Viste",
   "report.viewNodes": "nodi",
   "report.viewConnections": "connessioni",

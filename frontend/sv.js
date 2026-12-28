@@ -17,6 +17,8 @@ export default {
   "report.skipped": "Överhoppade kort",
   "report.unmappedCardTypes": "Ej mappade korttyper",
   "report.unmappedRelationTypes": "Ej mappade relationstyper",
+  "report.invalidRelationships": "Ogiltiga relationer (skrivna som association)",
+  "report.asAssociation": "som association",
   "report.views": "Vyer",
   "report.viewNodes": "noder",
   "report.viewConnections": "anslutningar",

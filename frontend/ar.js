@@ -17,6 +17,8 @@ export default {
   "report.skipped": "البطاقات المتجاوزة",
   "report.unmappedCardTypes": "أنواع البطاقات غير المعيَّنة",
   "report.unmappedRelationTypes": "أنواع العلاقات غير المعيَّنة",
+  "report.invalidRelationships": "علاقات غير صالحة (كُتبت كعلاقة ترابطية)",
+  "report.asAssociation": "كعلاقة ترابطية",
   "report.views": "العروض",
   "report.viewNodes": "العقد",
   "report.viewConnections": "الوصلات",

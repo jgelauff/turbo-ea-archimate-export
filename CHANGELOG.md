@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.0] - 2026-12-28
+
+### Added
+- Every relationship is checked against the ArchiMate® relationship matrix (the same table Archi's model checker uses: `archimate_matrix.py`, from Archi's `relationships.xml` version 3.2) before it is written. When the metamodel's relationship is not allowed between the ArchiMate® element types the two cards map to — for example a Serving from an Application Component to a Value Stream (a BusinessContext with the `valueStream` subtype), an Assignment from a Business Actor to a Value Stream, a Realization from a Business Process to a Business Process (a BusinessContext with the `process` subtype), or a Serving from an Artifact to an Application Component (an ITComponent with the `aiModel` subtype, where the relation type's `archimate_inverse` turns the Serving around) — the relationship is written as **Association** instead. Association is allowed between every pair of elements, so the file passes Archi's validator. The relationship keeps its identifier, name and properties, so nothing is lost. The report gets an `invalid_relationships` block (`count`, `replaced`, `skipped`, `detail` per original relationship and element types) and the page shows the total as "Invalid relationships (written as Association)".
+- The card hierarchy export (`export_hierarchy`) checks its Aggregation/Composition against the same matrix. A link whose Aggregation is not allowed between the two element types (most often an Organization with a region subtype: a Business Actor to a Location) is skipped and counted in `hierarchy.skipped_detail.invalid_relationship`, not turned into an Association. Before, it was written and Archi reported an *Illegal relation*.
+
 ## [0.7.2] - 2026-12-28
 
 ### Fixed
