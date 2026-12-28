@@ -22,7 +22,7 @@ export default {
   "report.viewConnections": "соединения",
   "report.viewLines": "свободные линии",
   "report.looseArchimate": "свободные фигуры ArchiMate®",
-  "page.exportProperties": "Экспортировать поля карточек как свойства (для повторного импорта)",
+  "page.exportProperties": "Экспортировать поля карточек как свойства",
   "page.exportHierarchy": "Экспортировать иерархию карточек как отношения агрегации",
   "report.hierarchy": "Иерархические связи",
   "report.hierarchySkipped": "пропущено",

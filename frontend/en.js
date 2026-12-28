@@ -22,7 +22,7 @@ export default {
   "report.viewConnections": "connections",
   "report.viewLines": "loose lines",
   "report.looseArchimate": "loose ArchiMate® shapes",
-  "page.exportProperties": "Export card fields as properties (for re-import)",
+  "page.exportProperties": "Export card fields as properties",
   "page.exportHierarchy": "Export the card hierarchy as aggregation relationships",
   "report.hierarchy": "Hierarchy links",
   "report.hierarchySkipped": "skipped",

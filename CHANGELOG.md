@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.2] - 2026-12-28
+
+### Fixed
+- `<propertyDefinitions>` is written before `<views>` instead of after it. The exchange XSD fixes the child order of `<model>` (properties, metadata, elements, relationships, organizations, propertyDefinitions; the diagram extension appends views). With both "Export diagrams as views" and "Export card fields as properties" on, Archi refused the file with *Invalid content was found starting with element 'propertyDefinitions'. No child element is expected at this point.* Files without views were unaffected.
+
+### Changed
+- The option label on the export page no longer says "(for re-import)" (Dutch: "voor herimport"); it now reads "Export card fields as properties" in every language bundle.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

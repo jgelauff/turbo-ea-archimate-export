@@ -22,7 +22,7 @@ export default {
   "report.viewConnections": "anslutningar",
   "report.viewLines": "fria linjer",
   "report.looseArchimate": "fria ArchiMate®-former",
-  "page.exportProperties": "Exportera kortfält som egenskaper (för reimport)",
+  "page.exportProperties": "Exportera kortfält som egenskaper",
   "page.exportHierarchy": "Exportera kordhierarkin som aggregationsrelationer",
   "report.hierarchy": "Hierarkirelationer",
   "report.hierarchySkipped": "överhoppade",

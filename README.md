@@ -42,7 +42,7 @@ plain export contains the elements and relationships only.
 | Export diagrams as views | Adds every Turbo EA diagram as an ArchiMate® view, so the drawings come along with the model. A diagram with more than one page gives one view per page. |
 | Only diagrams in ArchiMate® notation | Limits the views to diagrams that are drawn in ArchiMate® notation. Only available when diagrams are exported. |
 | Create ArchiMate® elements in the export for ArchiMate® shapes in diagrams without a link to Turbo EA cards | For diagrams that contain ArchiMate® shapes that are not linked to a card: the shape becomes a real ArchiMate® element in the model instead of a grouped box. Only available when diagrams are exported. |
-| Export card fields as properties (for re-import) | Every element and relationship also carries the card's fields, lifecycle dates, tags and stakeholder roles as ArchiMate® properties, so a model can be rebuilt from the file (see below). |
+| Export card fields as properties | Every element and relationship also carries the card's fields, lifecycle dates, tags and stakeholder roles as ArchiMate® properties, so a model can be rebuilt from the file (see below). |
 | Export the card hierarchy as aggregation relationships | The card hierarchy (parent and child cards) is added to the model as ArchiMate® Aggregation relationships. |
 
 After the download the page shows a short report: how many elements and relationships were
@@ -85,7 +85,7 @@ The URL is built from the address the Turbo EA page was opened on, so it works f
 host name. Elements that come from loose ArchiMate® shapes (the fourth option) have no card
 and therefore no link property.
 
-### Card fields as properties (for re-import)
+### Card fields as properties
 
 With **Export card fields as properties** on, every element that comes from a card carries
 the values needed to rebuild the card from the file, as properties under the element's

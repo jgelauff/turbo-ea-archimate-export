@@ -22,7 +22,7 @@ export default {
   "report.viewConnections": "verbindingen",
   "report.viewLines": "losse lijnen",
   "report.looseArchimate": "losse ArchiMate®-vormen",
-  "page.exportProperties": "Kaartvelden als eigenschappen meenemen (voor herimport)",
+  "page.exportProperties": "Kaartvelden als eigenschappen meenemen",
   "page.exportHierarchy": "Kaarthiërarchie als aggregatierelaties meenemen",
   "report.hierarchy": "Hiërarchierelaties",
   "report.hierarchySkipped": "overgeslagen",

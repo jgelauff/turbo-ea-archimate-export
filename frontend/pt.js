@@ -22,7 +22,7 @@ export default {
   "report.viewConnections": "ligações",
   "report.viewLines": "linhas livres",
   "report.looseArchimate": "formas ArchiMate® livres",
-  "page.exportProperties": "Exportar os campos dos cards como propriedades (para reimportação)",
+  "page.exportProperties": "Exportar os campos dos cards como propriedades",
   "page.exportHierarchy": "Exportar a hierarquia dos cards como relações de agregação",
   "report.hierarchy": "Relações de hierarquia",
   "report.hierarchySkipped": "ignoradas",

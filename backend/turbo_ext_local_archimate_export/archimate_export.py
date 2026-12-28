@@ -81,7 +81,7 @@ CARD_LINK_PROP_NAME = "Turbo EA card"
 # Derived, read-only fields (hierarchyLevel, capabilityLevel) are NOT exported:
 # they follow from parent_id and Turbo EA recomputes them on every write.
 
-EXPORT_VERSION = "0.7.0"
+EXPORT_VERSION = "0.7.2"
 
 P_TEA_CARD_TYPE = "tea-card-type"
 P_TEA_SUBTYPE = "tea-subtype"
@@ -1293,6 +1293,13 @@ def build_model(
     view_report: dict[str, Any] | None = None
     if card_link_property and exported:
         defs.ensure(CARD_LINK_PROP_ID, CARD_LINK_PROP_NAME, "string")
+    # The exchange XSD orders the model children: properties, metadata,
+    # elements, relationships, organizations, propertyDefinitions and, in the
+    # Diagram extension, views. So propertyDefinitions comes before <views>;
+    # otherwise Archi rejects the file with "Invalid content was found starting
+    # with element 'propertyDefinitions'".
+    if defs.defs:
+        defs.write(model)
     if include_diagrams:
         rel_dicts = [
             {
@@ -1311,9 +1318,6 @@ def build_model(
             only_archimate_notation=diagrams_archimate_only,
             loose_archimate_as_elements=diagrams_loose_archimate,
         )
-
-    if defs.defs:
-        defs.write(model)
 
     xml = ET.tostring(model, encoding="unicode")
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + xml
