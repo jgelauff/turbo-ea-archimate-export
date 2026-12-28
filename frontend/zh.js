@@ -21,5 +21,10 @@ export default {
   "report.viewConnections": "连接",
   "report.viewLines": "独立线条",
   "report.looseArchimate": "独立的 ArchiMate® 形状",
+  "page.exportProperties": "将卡片字段导出为属性（供重新导入）",
+  "page.exportHierarchy": "将卡片层级导出为聚合关系",
+  "report.hierarchy": "层级关系",
+  "report.hierarchySkipped": "已跳过",
+  "report.levelMismatch": "层级级别不一致",
   "route.label": "ArchiMate® 导出",
 };

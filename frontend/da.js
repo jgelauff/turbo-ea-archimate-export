@@ -22,5 +22,10 @@ export default {
   "report.viewConnections": "forbindelser",
   "report.viewLines": "løse linjer",
   "report.looseArchimate": "løse ArchiMate®-former",
+  "page.exportProperties": "Eksportér kortfelter som egenskaber (til genimport)",
+  "page.exportHierarchy": "Eksportér korthierarkiet som aggregeringsrelationer",
+  "report.hierarchy": "Hierarkirelationer",
+  "report.hierarchySkipped": "sprunget over",
+  "report.levelMismatch": "afvigelser i hierarkiniveau",
   "route.label": "ArchiMate®-eksport",
 };

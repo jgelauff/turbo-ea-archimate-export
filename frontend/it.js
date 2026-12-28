@@ -22,5 +22,10 @@ export default {
   "report.viewConnections": "connessioni",
   "report.viewLines": "linee libere",
   "report.looseArchimate": "forme ArchiMate® libere",
+  "page.exportProperties": "Esporta i campi delle card come proprietà (per la reimportazione)",
+  "page.exportHierarchy": "Esporta la gerarchia delle card come relazioni di aggregazione",
+  "report.hierarchy": "Relazioni di gerarchia",
+  "report.hierarchySkipped": "saltate",
+  "report.levelMismatch": "discrepanze di livello gerarchico",
   "route.label": "Esportazione ArchiMate®",
 };

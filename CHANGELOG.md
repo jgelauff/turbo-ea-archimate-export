@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0] - 2026-12-28
+
+### Added
+- Optional **Export card fields as properties (for re-import)** (`export_properties`, off by default). Every exported element carries, besides the card link, the properties needed to rebuild the card from the file: `tea-card-type`, `tea-subtype`, `tea-status`, `tea-alias`, `tea-parent`, `tea-parent-label`, the five lifecycle dates (`tea-lifecycle-plan` … `tea-lifecycle-endOfLife`), every non-derived card field as `tea-attr-<field key>` (single select and text as string, number/percentage as number, cost as currency, boolean as boolean, date as date, multiple select as repeated `<value>`), tags as `tea-tag` and stakeholder roles as `tea-stakeholder` (`<email>=<role>`). Every relationship carries `tea-relation-type`, its own attributes as `tea-rel-attr-<field key>` and its lifecycle dates as `tea-rel-lifecycle-<phase>`. The model carries `tea-export-version` (the extension version). All definitions are declared once in `<propertyDefinitions>` with prefix `tea-`. The derived read-only fields (`hierarchyLevel`, `capabilityLevel`) are left out: Turbo EA recomputes them from the parent link.
+- Optional **Export the card hierarchy as aggregation relationships** (`export_hierarchy`, off by default). The card hierarchy (`parent_id`) becomes ArchiMate Aggregation relationships from parent to child — Composition for a WorkPackage parent — ordered root to leaf on (hierarchyLevel, name) and named after `parent_label`. A pair that closes a parent cycle is skipped, as is a pair that already has an Aggregation/Composition from the relations and a pair that involves a Grouping element (TechCategory, Platform). The report adds a `hierarchy` block: written links, skipped links with their reasons, and the number of cards whose stored `hierarchyLevel` disagrees with the depth of their parent chain.
+- Both options are checkboxes on the export page; the report shows the hierarchy links and mismatches. The plain export is unchanged.
+
+
 ## [0.6.5] - 2026-12-27
 
 ### Changed

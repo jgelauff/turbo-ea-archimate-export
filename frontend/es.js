@@ -22,5 +22,10 @@ export default {
   "report.viewConnections": "conexiones",
   "report.viewLines": "líneas sueltas",
   "report.looseArchimate": "formas ArchiMate® sueltas",
+  "page.exportProperties": "Exportar los campos de las fichas como propiedades (para reimportar)",
+  "page.exportHierarchy": "Exportar la jerarquía de fichas como relaciones de agregación",
+  "report.hierarchy": "Relaciones de jerarquía",
+  "report.hierarchySkipped": "omitidas",
+  "report.levelMismatch": "discrepancias de nivel jerárquico",
   "route.label": "Exportación ArchiMate®",
 };

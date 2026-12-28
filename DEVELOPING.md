@@ -187,3 +187,44 @@ card*: select an element, open Properties, and the link is the value (copy it
 into a browser). `card_link_property` can be turned off in the request body for
 an export without the property; the page always sends it as true.
 
+## Re-import properties and hierarchy (since 0.7.0)
+
+Two request flags, both `False` by default so the plain export is unchanged:
+
+- `export_properties` — every element gets `_card_property_pairs(...)` added to its
+  `<properties>` (after the card link): `tea-card-type`, `tea-subtype`, `tea-status`,
+  `tea-alias`, `tea-parent`, `tea-parent-label`, `tea-lifecycle-<phase>` (the five
+  phases), one `tea-attr-<field key>` per non-derived card field (typed per the
+  metamodel field type: `number`, `currency`, `boolean`, `date`, else `string`; a
+  multiple select is several `<value>` children), `tea-tag` (tag names, one value
+  each) and `tea-stakeholder` (`<email>=<role>`). Every relationship gets
+  `tea-relation-type`, `tea-rel-attr-<field key>` for its own attributes and
+  `tea-rel-lifecycle-<phase>`. The model gets `tea-export-version`.
+- `export_hierarchy` — `parent_id` becomes an ArchiMate `Aggregation`
+  relationship (parent -> child; `Composition` when the parent element is a
+  `WorkPackage`), identifier `hier-<parent>-<child>`, ordered root-to-leaf on
+  `(hierarchyLevel, name)`. Skipped: a pair that closes a parent cycle, a pair
+  that already has an Aggregation/Composition from the relations (either way
+  round), and a pair that involves a `Grouping` element. The report's `hierarchy` block also compares the
+  stored `attributes.hierarchyLevel` with the depth of the parent chain
+  (`level_mismatch`).
+
+Details:
+
+- All property definitions are collected in `_PropDefs` while building and written
+  once into `<propertyDefinitions>` (with the card link definition) at the end —
+  the XSD puts `propertyDefinitions` after `elements`/`relationships`/`views`.
+- The property identifiers are stable and prefix-filterable (`tea-` for Turbo EA
+  data, `prop-turboea-card` for the card link). `tea-attr-` keys are the field keys
+  of the card type (unique across types in current Turbo EA; a field key on two
+  types shares one definition, named after the first type's label).
+- `hierarchyLevel` and `capabilityLevel` are never exported as properties: they
+  are read-only derived (`app/services/hierarchy.py`) and `update_card`/`create_card`
+  refuse them with the "read-only field" validation; an import derives the depth
+  from `parent_id` instead. The value is used only for ordering and for the
+  mismatch count.
+- The hierarchy relationship is the card's hierarchy, not a relation: the
+  `archimate_inverse` flag of a relation type does not apply to it.
+- Test harness: `scratch-views/test_v070.py` builds the four combinations from the
+  saved payloads; all four validate against the ArchiMate 3.1 XSDs
+  (`archimate3_Model.xsd` + `archimate3_Diagram.xsd`, with `xml.xsd` local).

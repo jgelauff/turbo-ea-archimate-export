@@ -33,7 +33,7 @@ that key.
 
 ## Using the page
 
-The page has four checkboxes and a **Download XML** button. All are off by default, so the
+The page has six checkboxes and a **Download XML** button. All are off by default, so the
 plain export contains the elements and relationships only.
 
 | Option | What it does |
@@ -42,11 +42,15 @@ plain export contains the elements and relationships only.
 | Export diagrams as views | Adds every Turbo EA diagram as an ArchiMate® view, so the drawings come along with the model. A diagram with more than one page gives one view per page. |
 | Only diagrams in ArchiMate® notation | Limits the views to diagrams that are drawn in ArchiMate® notation. Only available when diagrams are exported. |
 | Create ArchiMate® elements in the export for ArchiMate® shapes in diagrams without a link to Turbo EA cards | For diagrams that contain ArchiMate® shapes that are not linked to a card: the shape becomes a real ArchiMate® element in the model instead of a grouped box. Only available when diagrams are exported. |
+| Export card fields as properties (for re-import) | Every element and relationship also carries the card's fields, lifecycle dates, tags and stakeholder roles as ArchiMate® properties, so a model can be rebuilt from the file (see below). |
+| Export the card hierarchy as aggregation relationships | The card hierarchy (parent and child cards) is added to the model as ArchiMate® Aggregation relationships. |
 
 After the download the page shows a short report: how many elements and relationships were
 written, how many cards were skipped and why (card types or relation types without an
 ArchiMate® mapping), and, when diagrams are included, how many views, nodes, connections
-and loose lines the file holds.
+and loose lines the file holds. With the hierarchy option it also shows how many hierarchy
+links were written and skipped and how many cards carry a hierarchy level that disagrees
+with the depth of their parent chain.
 
 ### Diagrams as views
 
@@ -80,6 +84,49 @@ find it on an element under **Properties**; copy the value into a browser to ope
 The URL is built from the address the Turbo EA page was opened on, so it works for any
 host name. Elements that come from loose ArchiMate® shapes (the fourth option) have no card
 and therefore no link property.
+
+### Card fields as properties (for re-import)
+
+With **Export card fields as properties** on, every element that comes from a card carries
+the values needed to rebuild the card from the file, as properties under the element's
+**Properties** in Archi. Property names are prefixed `tea-`:
+
+- `tea-card-type`, `tea-subtype` — the Turbo EA card type key and subtype key (the ArchiMate®
+  symbol alone does not say which card type a shape is: Organization and Provider are both
+  an ArchiMate® Business Actor);
+- `tea-status`, `tea-alias`, `tea-parent`, `tea-parent-label`;
+- `tea-lifecycle-plan`, `tea-lifecycle-phaseIn`, `tea-lifecycle-active`,
+  `tea-lifecycle-phaseOut`, `tea-lifecycle-endOfLife` — the lifecycle dates as `YYYY-MM-DD`;
+- `tea-attr-<field key>` — every field of the card type with a value. A text, URL or single
+  select field is a string, a number or percentage is a number, a cost is a currency, a
+  boolean is `true`/`false`, a date is `YYYY-MM-DD`; a multiple select field gives one
+  property with several values. The property's display name is the field's label from the
+  metamodel;
+- `tea-tag` — one value per tag; `tea-stakeholder` — `<e-mail>=<role>` per stakeholder.
+
+Relationships carry `tea-relation-type`, their own attributes as `tea-rel-attr-<field key>`
+(a relation type has its own field list, for example the usage type or the CRUD flags) and
+their lifecycle dates as `tea-rel-lifecycle-<phase>`. The model itself carries
+`tea-export-version` with the extension version that wrote the file.
+
+The read-only derived fields (`hierarchyLevel`, `capabilityLevel`) are left out: Turbo EA
+recomputes them from the parent link. Every property is declared once in the file's
+property definitions with its data type, so Archi shows and edits the same types. A value
+that is absent means "no value"; the export writes no empty properties.
+
+### Card hierarchy as aggregation relationships
+
+With **Export the card hierarchy as aggregation relationships** on, every card with a parent
+card gets an ArchiMate® **Aggregation** relationship from its parent to it (ArchiMate®
+*Composition* when the parent is a WorkPackage, i.e. an Initiative). The relationship is
+named after the card's parent label when one is set. The links are written from the root
+down, ordered on hierarchy level and name.
+
+A parent–child pair that already has an Aggregation or Composition from the repository's
+own relations is skipped, so no double diamond appears; a pair that involves a Grouping
+element (TechCategory, Platform) is skipped as well. The report counts the links written
+and skipped, and how many cards have a stored hierarchy level that disagrees with the depth
+of their parent chain (a sign of a missed recalculation).
 
 ## Notes and limits
 

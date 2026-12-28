@@ -22,5 +22,10 @@ export default {
   "report.viewConnections": "Verbindungen",
   "report.viewLines": "lose Linien",
   "report.looseArchimate": "lose ArchiMate®-Formen",
+  "page.exportProperties": "Kartenfelder als Eigenschaften exportieren (für Re-Import)",
+  "page.exportHierarchy": "Kartenhierarchie als Aggregationsbeziehungen exportieren",
+  "report.hierarchy": "Hierarchiebeziehungen",
+  "report.hierarchySkipped": "übersprungen",
+  "report.levelMismatch": "Abweichungen der Hierarchieebene",
   "route.label": "ArchiMate®-Export",
 };

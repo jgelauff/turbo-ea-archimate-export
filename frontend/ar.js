@@ -22,5 +22,10 @@ export default {
   "report.viewConnections": "الوصلات",
   "report.viewLines": "الخطوط الحرة",
   "report.looseArchimate": "أشكال ArchiMate® الحرة",
+  "page.exportProperties": "تصدير حقول البطاقات كخصائص (لإعادة الاستيراد)",
+  "page.exportHierarchy": "تصدير الأنساب الهرمية للبطاقات كعلاقات تجميع",
+  "report.hierarchy": "علاقات التسلسل الهرمي",
+  "report.hierarchySkipped": "تم تخطيها",
+  "report.levelMismatch": "عدم تطابق مستوى التسلسل الهرمي",
   "route.label": "تصدير ArchiMate®",
 };
