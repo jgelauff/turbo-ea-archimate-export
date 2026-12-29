@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.1] - 2026-12-29
+
+### Changed
+- The menu entry moved from the Reports group to the Admin section of the user menu (`navGroup: "admin"`), so the export sits in the same place as the ArchiMate® Import extension. The page and its permission are unchanged; a user without the export permission now sees no menu entry at all, as with the import.
+
 ## [0.8.0] - 2026-12-28
 
 ### Added

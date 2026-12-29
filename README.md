@@ -1,6 +1,6 @@
 # ArchiMate® Export for Turbo EA
 
-This extension adds a page **ArchiMate® Export** (under Reports) to Turbo EA. It writes the
+This extension adds a page **ArchiMate® Export** (under Admin) to Turbo EA. It writes the
 repository to a single XML file in The Open Group's *ArchiMate® Model Exchange File Format*,
 which you can open in Archi and other ArchiMate® tools.
 
@@ -29,7 +29,7 @@ that key.
    file**.
 3. Give the permission `ext.local-jgelauff--archimate-export.export` to the roles that may
    export (Admin → Users & Roles). Users without it do not see the page.
-4. Reload the page. **ArchiMate® Export** is in the Reports menu.
+4. Reload the page. **ArchiMate® Export** is in the Admin menu (the user menu, under Settings).
 
 ## Using the page
 

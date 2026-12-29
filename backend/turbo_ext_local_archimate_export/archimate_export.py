@@ -83,7 +83,7 @@ CARD_LINK_PROP_NAME = "Turbo EA card"
 # Derived, read-only fields (hierarchyLevel, capabilityLevel) are NOT exported:
 # they follow from parent_id and Turbo EA recomputes them on every write.
 
-EXPORT_VERSION = "0.8.0"
+EXPORT_VERSION = "0.8.1"
 
 P_TEA_CARD_TYPE = "tea-card-type"
 P_TEA_SUBTYPE = "tea-subtype"

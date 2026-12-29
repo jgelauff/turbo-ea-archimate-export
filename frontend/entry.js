@@ -193,7 +193,7 @@ window.TurboEA.register(KEY, {
       label: translate(BUNDLES[routeLang], "route.label"),
       icon: "account_tree",
       permission: "ext." + KEY + ".export",
-      navGroup: "reports",
+      navGroup: "admin",
       component: ArchimateExportPage,
     },
   ],
