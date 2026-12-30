@@ -36,6 +36,11 @@ that key.
 The page has six checkboxes and a **Download XML** button. All are off by default, so the
 plain export contains the elements and relationships only.
 
+For the full story — export, a round-trip through another tool (Archi, BiZZdesign, …) and
+importing an external model, including which properties are editable and their domain
+values — see [`archimate-migration-sync.md`](archimate-migration-sync.md), shared with the
+ArchiMate® Import extension.
+
 | Option | What it does |
 |---|---|
 | Include archived cards | Also exports cards that are archived. |

@@ -15,6 +15,10 @@ keys must still be found, so that card fields, status, alias, tags,
 stakeholders, lifecycle, parent and relation type are updated rather than
 silently ignored.
 
+The user-facing description of export, round-trip and import is
+`archimate-migration-sync.md` in both repositories (import R-11); it marks each
+gap below with its id.
+
 | id | date | type | remark | status |
 |---|---|---|---|---|
 | E-01 | 2026-12-30 | gap | **The property keys do not survive a re-export by another tool.** The exchange XSD binds a `<property>` to its definition only through `propertyDefinitionRef` → `propertyDefinition/@identifier` (`xs:ID`, free: the standard says nothing about its form), and the human meaning sits in `<name>`. Archi (the reference implementation) renumbers every definition on export (`propid-1`, `propid-2`, …) and writes the *name* it read on import; our export puts the readable label there ("Turbo EA card type", "Hosting Type") and the key in `identifier`. After an Archi round-trip the file therefore has neither `tea-card-type` nor `tea-attr-hostingType` as a `propertyDefinitionRef`, and the import falls back to "plain export": no field, status, alias, tag, stakeholder, lifecycle, parent or relation-type change is picked up. Proposal: write the **canonical key in `<name>`** and the readable label in `<documentation>` of the definition (`NamedReferenceableType` allows documentation); keep `identifier` = the key (a Turbo EA → Turbo EA round-trip without another tool keeps working as now, and `doc` is only a bonus there). Trade-off: Archi's Properties panel then shows `tea-attr-hostingType` instead of "Hosting Type". Alternatives: (a) key in name and a friendly prefix ("Turbo EA attr: Hosting Type [tea-attr-hostingType]"), (b) leave the file as it is and let the import resolve via the *display* name (needs a fixed vocabulary plus the metamodel field labels — see import R-01), (c) do both: key in name here, and the name→key map in the import as a fallback for files already exported with the old scheme. | open |
