@@ -83,7 +83,7 @@ CARD_LINK_PROP_NAME = "Turbo EA card"
 # Derived, read-only fields (hierarchyLevel, capabilityLevel) are NOT exported:
 # they follow from parent_id and Turbo EA recomputes them on every write.
 
-EXPORT_VERSION = "0.8.2"
+EXPORT_VERSION = "0.8.3"
 
 P_TEA_CARD_TYPE = "tea-card-type"
 P_TEA_SUBTYPE = "tea-subtype"
@@ -1070,13 +1070,12 @@ def add_views(
         "loose_archimate": 0,
     }
 
-    views_el = model.find("views")
-    if views_el is None:
-        views_el = ET.SubElement(model, "views")
-    diagrams_el = views_el.find("diagrams")
-    if diagrams_el is None:
-        diagrams_el = ET.SubElement(views_el, "diagrams")
-
+    # The exchange XSD requires at least one <view> inside <diagrams>
+    # (minOccurs="1"). An empty <diagrams/> makes Archi reject the file with
+    # "The content of element 'diagrams' is not complete. One of
+    # '{...:view}' is expected." So the views are built first and the
+    # <views><diagrams> wrapper is only attached when there is at least one.
+    views: list[ET.Element] = []
     for dg in diagrams:
         data = dg.get("data") or {}
         if only_archimate_notation and data.get("notation") != "archimate":
@@ -1084,13 +1083,22 @@ def add_views(
             continue
         pages = _parse_pages(str(data.get("xml") or ""))
         for idx, (pname, pagina) in enumerate(pages):
-            diagrams_el.append(
+            views.append(
                 _build_view(
                     dg, pname, pagina, exported, rel_by_pair, inverse, counters, idx,
                     elements_el=elements_el,
                     loose_archimate=loose_archimate_as_elements,
                 )
             )
+
+    if views:
+        views_el = model.find("views")
+        if views_el is None:
+            views_el = ET.SubElement(model, "views")
+        diagrams_el = views_el.find("diagrams")
+        if diagrams_el is None:
+            diagrams_el = ET.SubElement(views_el, "diagrams")
+        diagrams_el.extend(views)
     return counters
 
 

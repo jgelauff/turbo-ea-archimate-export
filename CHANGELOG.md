@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.3] - 2026-12-30
+
+### Fixed
+- An export with "Export diagrams as views" on but no diagram views to write (no diagrams in the repository, a diagram whose XML has no readable page, or every diagram skipped by "Only diagrams in ArchiMate® notation") no longer writes an empty `<views><diagrams/></views>`. The exchange XSD requires at least one `<view>` in `<diagrams>` (`minOccurs="1"`), so Archi refused such a file with *The content of element 'diagrams' is not complete. One of '{…:view}' is expected.* The `<views>` wrapper is now only written when at least one view was built; otherwise the file is identical to an export with diagrams off. Files that do contain views are unchanged.
+
 ## [0.8.2] - 2026-12-29
 
 ### Changed
