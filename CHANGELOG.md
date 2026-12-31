@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.2] - 2026-12-31
+
+### Changed
+- Version number follows the ArchiMate® Import extension 0.9.2 (the shared
+  manual and the `tea-export-version` written into exports). No functional
+  change in the export itself; see the import changelog for the 0.9.2 fixes
+  (deleting diagrams from the import log, view nodes linked to their cards for
+  files from another tool, element name as node label).
+
 ## [0.9.1] - 2026-12-31
 
 ### Changed
