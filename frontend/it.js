@@ -50,4 +50,5 @@ export default {
   "report.scopeCards": "schede",
   "report.scopeRelations": "relazioni",
   "report.scopeLeftOut": "escluse",
+  "page.settingsSaved": "Salvato",
 };

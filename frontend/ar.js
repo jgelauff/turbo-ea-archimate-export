@@ -50,4 +50,5 @@ export default {
   "report.scopeCards": "بطاقات",
   "report.scopeRelations": "علاقات",
   "report.scopeLeftOut": "مُستبعد",
+  "page.settingsSaved": "تم الحفظ",
 };

@@ -50,4 +50,5 @@ export default {
   "report.scopeCards": "fiches",
   "report.scopeRelations": "relations",
   "report.scopeLeftOut": "laissées de côté",
+  "page.settingsSaved": "Enregistré",
 };

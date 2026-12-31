@@ -33,9 +33,12 @@ that key.
 
 ## Using the page
 
-The page has checkboxes, a **Model name** field, an optional **Model metadata** block (the
-field values can be saved as settings) and a **Download XML** button. The checkboxes are
-off by default, so the plain export contains the elements and relationships only.
+The page starts with a **Model name** field of its own, followed by the checkboxes, an
+optional **Model metadata** block and a **Download XML** button. The checkboxes are off by
+default, so the plain export contains the elements and relationships only. **Save
+settings** stores the model name, the metadata values and every checkbox (plus the
+selection export's diagram and hop count); they come back as defaults when the page opens
+again.
 
 For the full story — export, a round-trip through another tool (Archi, BiZZdesign, …) and
 importing an external model, including which properties are editable and their domain

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1] - 2026-12-31
+
+### Changed
+- **Model name at the top of the page**, as a block of its own and separate from the options and the metadata fields.
+- **Save settings now saves the whole page**: the model name, the metadata values and every checkbox (archived, diagrams as views, only ArchiMate notation, loose ArchiMate shapes, card fields as properties, hierarchy, metadata). The saved values are loaded as defaults when the page opens; a saved setting is never applied behind your back — the export still sends exactly what is on screen. A short "Saved" confirmation shows next to the button.
+- Text field for the model name no longer sits inside the metadata block.
+
 ## [0.9.0] - 2026-12-31
 
 Version 0.9.0 is the stepping stone to the first 1.0: the ArchiMate® exports of this

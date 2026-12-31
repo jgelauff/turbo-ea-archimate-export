@@ -49,4 +49,5 @@ export default {
   "report.scopeCards": "卡片",
   "report.scopeRelations": "关系",
   "report.scopeLeftOut": "未包含",
+  "page.settingsSaved": "已保存",
 };

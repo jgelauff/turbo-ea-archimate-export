@@ -28,6 +28,7 @@ function ArchimateExportPage() {
   const [includeMetadata, setIncludeMetadata] = React.useState(false);
   const [metadata, setMetadata] = React.useState({});
   const [settingsLoaded, setSettingsLoaded] = React.useState(false);
+  const [settingsSaved, setSettingsSaved] = React.useState(false);
   // 0.9.0 (E-V2-01): export a selection (the cards of a chosen diagram, plus
   // the cards reachable via a relation up to N hops) instead of everything.
   const [diagramList, setDiagramList] = React.useState([]);
@@ -62,6 +63,22 @@ function ArchimateExportPage() {
         if (!alive) return;
         if (res && res.model_name) setModelName(res.model_name);
         if (res && res.metadata) setMetadata(res.metadata);
+        // 0.9.0: the saved checkboxes and selection settings are defaults for
+        // the page; the export itself still sends what is on screen.
+        const o = (res && res.options) || {};
+        const flag = (k) => o[k] === "1" || o[k] === "true" || o[k] === true;
+        if (Object.keys(o).length) {
+          if (o.include_archived !== undefined) setIncludeArchived(flag("include_archived"));
+          if (o.include_diagrams !== undefined) setIncludeDiagrams(flag("include_diagrams"));
+          if (o.diagrams_archimate_only !== undefined) setArchimateOnly(flag("diagrams_archimate_only"));
+          if (o.diagrams_loose_archimate !== undefined) setLooseArchimate(flag("diagrams_loose_archimate"));
+          if (o.export_properties !== undefined) setExportProperties(flag("export_properties"));
+          if (o.export_hierarchy !== undefined) setExportHierarchy(flag("export_hierarchy"));
+          if (o.include_metadata !== undefined) setIncludeMetadata(flag("include_metadata"));
+          if (o.scope_on !== undefined) setScopeOn(flag("scope_on"));
+          if (o.scope_hops !== undefined && o.scope_hops !== "") setScopeHops(String(o.scope_hops));
+          if (o.scope_diagram_id) setScopeDiagramId(String(o.scope_diagram_id));
+        }
       } catch (e) {
         // no settings yet: empty is fine
       } finally {
@@ -76,7 +93,23 @@ function ArchimateExportPage() {
       await api.post("/ext/" + KEY + "/export/settings", {
         model_name: modelName,
         metadata: metadata,
+        // 0.9.0: the checkboxes and selection settings are saved with the
+        // model name and metadata, so the page comes back as it was left.
+        options: {
+          include_archived: !!includeArchived,
+          include_diagrams: !!includeDiagrams,
+          diagrams_archimate_only: !!archimateOnly,
+          diagrams_loose_archimate: !!looseArchimate,
+          export_properties: !!exportProperties,
+          export_hierarchy: !!exportHierarchy,
+          include_metadata: !!includeMetadata,
+          scope_on: !!scopeOn,
+          scope_hops: String(scopeHops === "" ? 0 : scopeHops),
+          scope_diagram_id: scopeDiagramId || "",
+        },
       });
+      setSettingsSaved(true);
+      setTimeout(() => setSettingsSaved(false), 2500);
     } catch (e) {
       setError(e && e.message ? e.message : String(e));
     }
@@ -183,6 +216,23 @@ function ArchimateExportPage() {
       { variant: "body2", color: "text.secondary", sx: { mb: 2 } },
       h("a", { href: MANUAL_URL, target: "_blank", rel: "noreferrer" }, t("page.manualLink"))
     ),
+    // 0.9.0: the model name is the first field of the page, a block of its own
+    // and separate from the options below it.
+    h(
+      mui.Box,
+      { sx: { mb: 2, maxWidth: 520 } },
+      h(
+        mui.TextField,
+        {
+          size: "small",
+          label: t("page.modelName"),
+          value: modelName,
+          onChange: (e) => setModelName(e.target.value),
+          helperText: t("page.modelNameHelp"),
+          fullWidth: true,
+        }
+      )
+    ),
     h(
       mui.Box,
       { sx: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5, mb: 1 } },
@@ -235,24 +285,13 @@ function ArchimateExportPage() {
       ),
     h(
       mui.Box,
-      { sx: { display: "flex", flexDirection: "column", gap: 1, mb: 2, maxWidth: 520 } },
-      h(
-        mui.TextField,
-        {
-          size: "small",
-          label: t("page.modelName"),
-          value: modelName,
-          onChange: (e) => setModelName(e.target.value),
-          helperText: t("page.modelNameHelp"),
-          fullWidth: true,
-        }
-      ),
+      { sx: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5, mb: 1 } },
+      option(includeMetadata, setIncludeMetadata, "page.includeMetadata", false, false)
+    ),
+    includeMetadata &&
       h(
         mui.Box,
-        { sx: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5 } },
-        option(includeMetadata, setIncludeMetadata, "page.includeMetadata", false, false)
-      ),
-      includeMetadata &&
+        { sx: { display: "flex", flexDirection: "column", gap: 1, mb: 2, ml: 3, maxWidth: 520 } },
         ["subject", "description", "publisher", "coverage", "relation", "rights"].map((key) =>
           h(
             mui.TextField,
@@ -265,16 +304,18 @@ function ArchimateExportPage() {
               fullWidth: true,
             }
           )
-        ),
-      h(
-        mui.Box,
-        null,
-        h(
-          mui.Button,
-          { size: "small", variant: "outlined", onClick: saveSettings },
-          t("page.saveSettings")
         )
-      )
+      ),
+    h(
+      mui.Box,
+      { sx: { display: "flex", alignItems: "center", gap: 1.5, mb: 2 } },
+      h(
+        mui.Button,
+        { size: "small", variant: "outlined", onClick: saveSettings },
+        t("page.saveSettings")
+      ),
+      settingsSaved &&
+        h(mui.Typography, { variant: "body2", color: "success.main" }, t("page.settingsSaved"))
     ),
     h(
       mui.Box,

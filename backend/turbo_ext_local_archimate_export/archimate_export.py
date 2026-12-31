@@ -92,7 +92,7 @@ CARD_LINK_PROP_NAME = "Turbo EA card"
 # Derived, read-only fields (hierarchyLevel, capabilityLevel) are NOT exported:
 # they follow from parent_id and Turbo EA recomputes them on every write.
 
-EXPORT_VERSION = "0.9.0"
+EXPORT_VERSION = "0.9.1"
 
 P_TEA_CARD_TYPE = "tea-card-type"
 P_TEA_SUBTYPE = "tea-subtype"
@@ -1671,11 +1671,31 @@ class ExportRequest(BaseModel):
 
 SETTING_MODEL_NAME = "model_name"
 SETTING_METADATA_PREFIX = "metadata_"
+SETTING_OPTION_PREFIX = "option_"
+
+# The checkboxes and the selection settings the page can save alongside the
+# model name and metadata (0.9.0). A saved option is only a default for the
+# page: the request that builds the file always carries the values currently
+# shown, so an export never depends on a stale setting.
+OPTION_KEYS = (
+    "include_archived",
+    "include_diagrams",
+    "diagrams_archimate_only",
+    "diagrams_loose_archimate",
+    "export_properties",
+    "export_hierarchy",
+    "include_metadata",
+    "scope_on",
+    "scope_hops",
+    "scope_diagram_id",
+)
 
 
 class SettingsRequest(BaseModel):
     model_name: str = ""
     metadata: dict[str, str] = {}
+    # 0.9.0: the page's checkboxes and selection settings, saved as defaults.
+    options: dict[str, Any] = {}
 
 
 @router.get("/export/settings")
@@ -1684,7 +1704,7 @@ async def export_settings(
 ) -> dict[str, Any]:
     """The saved export settings: model name and the configurable DC values."""
     ctx = _state.get("ctx")
-    out: dict[str, Any] = {"model_name": "", "metadata": {}}
+    out: dict[str, Any] = {"model_name": "", "metadata": {}, "options": {}}
     if ctx is None:
         return out
     try:
@@ -1698,6 +1718,13 @@ async def export_settings(
             value = ""
         if value:
             out["metadata"][key] = str(value)
+    for key in OPTION_KEYS:
+        try:
+            value = await ctx.get_setting(SETTING_OPTION_PREFIX + key)
+        except Exception:  # noqa: BLE001
+            value = ""
+        if value not in (None, ""):
+            out["options"][key] = value
     return out
 
 
@@ -1716,6 +1743,20 @@ async def save_export_settings(
             await ctx.set_setting(
                 SETTING_METADATA_PREFIX + key, str((body.metadata or {}).get(key) or "")
             )
+        # 0.9.0: the checkboxes and selection settings are saved too. A bool is
+        # stored as "1"/"0" (the settings table holds strings); a value not in
+        # OPTION_KEYS is ignored (the request comes from the page, but a
+        # script may send anything).
+        options = body.options or {}
+        for key in OPTION_KEYS:
+            if key not in options:
+                continue
+            value = options.get(key)
+            if isinstance(value, bool):
+                stored = "1" if value else "0"
+            else:
+                stored = str(value or "")
+            await ctx.set_setting(SETTING_OPTION_PREFIX + key, stored)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"Opslaan mislukt: {exc}") from exc
     return {"ok": True}

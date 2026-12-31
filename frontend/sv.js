@@ -50,4 +50,5 @@ export default {
   "report.scopeCards": "kort",
   "report.scopeRelations": "relationer",
   "report.scopeLeftOut": "utelämnade",
+  "page.settingsSaved": "Sparat",
 };

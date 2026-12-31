@@ -50,4 +50,5 @@ export default {
   "report.scopeCards": "карточки",
   "report.scopeRelations": "связи",
   "report.scopeLeftOut": "исключено",
+  "page.settingsSaved": "Сохранено",
 };
