@@ -852,6 +852,65 @@ async def _all_relations(ctx: ExtensionContext, card_ids: list[str]) -> list[Any
     return list(out.values())
 
 
+# --- selection export (E-V2-01, 0.9.0) --------------------------------------
+
+def _apply_scope(
+    cards: list[Any],
+    relations: list[Any],
+    scope_ids: list[str],
+    hops: int,
+) -> tuple[list[Any], list[Any], dict[str, Any]]:
+    """Limit cards and relations to the scope (E-V2-01).
+
+    The start set is ``scope_ids``; with ``hops`` > 0 the cards reachable via a
+    relation are added, hop by hop. A card of the start set that does not exist
+    is ignored. Returns (cards, relations, report): the relations are limited
+    to those whose both ends are in the scope (closures stay intact), and the
+    report says what was left out on purpose.
+    """
+    by_id = {str(_attr(c, "id")): c for c in cards}
+    start = {str(i) for i in scope_ids if str(i) in by_id}
+    kept: set[str] = set(start)
+    adjacency: dict[str, set[str]] = {}
+    for rel in relations:
+        src = str(_attr(rel, "source_id") or "")
+        tgt = str(_attr(rel, "target_id") or "")
+        if not src or not tgt:
+            continue
+        adjacency.setdefault(src, set()).add(tgt)
+        adjacency.setdefault(tgt, set()).add(src)
+    frontier = set(start)
+    for _ in range(max(0, int(hops or 0))):
+        nxt: set[str] = set()
+        for cid in frontier:
+            for other in adjacency.get(cid, ()):
+                if other in by_id and other not in kept:
+                    kept.add(other)
+                    nxt.add(other)
+        if not nxt:
+            break
+        frontier = nxt
+    scoped_cards = [c for c in cards if str(_attr(c, "id")) in kept]
+    scoped_relations = [
+        r
+        for r in relations
+        if str(_attr(r, "source_id") or "") in kept and str(_attr(r, "target_id") or "") in kept
+    ]
+    report = {
+        "enabled": True,
+        "cards_total": len(cards),
+        "cards_selected": len(scoped_cards),
+        "cards_in_scope_start": len(start),
+        "cards_added_by_hops": max(0, len(kept) - len(start)),
+        "cards_left_out": len(cards) - len(scoped_cards),
+        "relations_total": len(relations),
+        "relations_selected": len(scoped_relations),
+        "relations_left_out": len(relations) - len(scoped_relations),
+        "hops": int(hops or 0),
+    }
+    return scoped_cards, scoped_relations, report
+
+
 # --- DrawIO -> ArchiMate views ----------------------------------------------
 #
 # Turbo EA stores a diagram as DrawIO XML in diagrams.data.xml; a card on the
@@ -1595,6 +1654,13 @@ class ExportRequest(BaseModel):
     relation_types: list[dict[str, Any]] = []
     # Diagram payloads as returned by GET /api/v1/diagrams/{id}: {id, name, data}.
     diagrams: list[dict[str, Any]] = []
+    # 0.9.0 (E-V2-01): export a selection instead of the whole repository.
+    # ``scope_card_ids`` is the start set (the cards of a diagram, or a picked
+    # list from the inventory); ``scope_hops`` adds the cards reachable via a
+    # relation, up to that many hops (0 = only the start set). Empty scope means
+    # the whole repository, as before.
+    scope_card_ids: list[str] = []
+    scope_hops: int = 0
 
 
 # --- settings (0.9.0, E-06/E-07) ---------------------------------------------
@@ -1675,6 +1741,15 @@ async def export_archimate(
     ids = [str(_attr(c, "id")) for c in cards if _attr(c, "id") is not None]
     relations = await _all_relations(ctx, ids)
 
+    scope_report: dict[str, Any] | None = None
+    scope_ids = [str(i) for i in (body.scope_card_ids or []) if str(i)]
+    if scope_ids:
+        cards, relations, scope_report = _apply_scope(
+            cards, relations, scope_ids, int(body.scope_hops or 0)
+        )
+        # the views of the selected diagram(s) only: a node whose card is not
+        # in the scope would dangle, so the diagrams come from the scope too.
+
     model_name = (body.name or "").strip()
     if not model_name:
         try:
@@ -1714,6 +1789,8 @@ async def export_archimate(
         lang=body.lang,
         metadata=metadata,
     )
+    if scope_report is not None:
+        report["scope"] = scope_report
     safe = re.sub(r"[^A-Za-z0-9]+", "-", model_name).strip("-").lower() or "turbo-ea"
     stamp = time.strftime("%Y-%m-%d", time.gmtime())
     return {

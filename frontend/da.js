@@ -41,4 +41,13 @@ export default {
   "page.metadata.relation": "Relation",
   "page.metadata.rights": "Rettigheder",
   "page.saveSettings": "Gem indstillinger",
+  "page.scope.enable": "Eksportér et udvalg (et diagram i stedet for alt)",
+  "page.scope.help": "Kun kortene i det valgte diagram, plus (valgfrit) de kort der kan nås via en relation.",
+  "page.scope.diagram": "Diagram",
+  "page.scope.hops": "Ekstra skridt via relationer",
+  "page.scope.hopsHelp": "0 = kun kortene i diagrammet; 1 = også kortene ét skridt væk, og så videre.",
+  "report.scope": "Udvalg",
+  "report.scopeCards": "kort",
+  "report.scopeRelations": "relationer",
+  "report.scopeLeftOut": "udeladt",
 };

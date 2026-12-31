@@ -41,4 +41,13 @@ export default {
   "page.metadata.relation": "Beziehung",
   "page.metadata.rights": "Rechte",
   "page.saveSettings": "Einstellungen speichern",
+  "page.scope.enable": "Eine Auswahl exportieren (ein Diagramm statt alles)",
+  "page.scope.help": "Nur die Karten des gewählten Diagramms, dazu (optional) die über eine Beziehung erreichbaren Karten.",
+  "page.scope.diagram": "Diagramm",
+  "page.scope.hops": "Zusätzliche Schritte über Beziehungen",
+  "page.scope.hopsHelp": "0 = nur die Karten im Diagramm; 1 = auch die Karten einen Schritt entfernt, und so weiter.",
+  "report.scope": "Auswahl",
+  "report.scopeCards": "Karten",
+  "report.scopeRelations": "Beziehungen",
+  "report.scopeLeftOut": "weggelassen",
 };

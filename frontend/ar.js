@@ -41,4 +41,13 @@ export default {
   "page.metadata.relation": "العلاقة",
   "page.metadata.rights": "الحقوق",
   "page.saveSettings": "حفظ الإعدادات",
+  "page.scope.enable": "تصدير تحديد (مخطط بدلاً من كل شيء)",
+  "page.scope.help": "فقط بطاقات المخطط المختار، بالإضافة (اختيارياً) إلى البطاقات التي يمكن الوصول إليها عبر علاقة.",
+  "page.scope.diagram": "المخطط",
+  "page.scope.hops": "خطوات إضافية عبر العلاقات",
+  "page.scope.hopsHelp": "0 = فقط بطاقات المخطط؛ 1 = أيضاً البطاقات على بعد خطوة واحدة، وهكذا.",
+  "report.scope": "التحديد",
+  "report.scopeCards": "بطاقات",
+  "report.scopeRelations": "علاقات",
+  "report.scopeLeftOut": "مُستبعد",
 };

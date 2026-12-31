@@ -41,4 +41,13 @@ export default {
   "page.metadata.relation": "Связь",
   "page.metadata.rights": "Права",
   "page.saveSettings": "Сохранить настройки",
+  "page.scope.enable": "Экспортировать выборку (диаграмму вместо всего)",
+  "page.scope.help": "Только карточки выбранной диаграммы, плюс (необязательно) карточки, достижимые по связи.",
+  "page.scope.diagram": "Диаграмма",
+  "page.scope.hops": "Дополнительные шаги по связям",
+  "page.scope.hopsHelp": "0 = только карточки диаграммы; 1 = также карточки на шаг дальше, и так далее.",
+  "report.scope": "Выборка",
+  "report.scopeCards": "карточки",
+  "report.scopeRelations": "связи",
+  "report.scopeLeftOut": "исключено",
 };

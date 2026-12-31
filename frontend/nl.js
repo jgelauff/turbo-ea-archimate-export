@@ -41,4 +41,13 @@ export default {
   "report.hierarchySkipped": "overgeslagen",
   "report.levelMismatch": "afwijkingen in hiërarchieniveau",
   "route.label": "ArchiMate®-export",
+  "page.scope.enable": "Selectie exporteren (een diagram in plaats van alles)",
+  "page.scope.help": "Alleen de kaarten van het gekozen diagram, plus (optioneel) de kaarten die via een relatie te bereiken zijn.",
+  "page.scope.diagram": "Diagram",
+  "page.scope.hops": "Extra stappen via relaties",
+  "page.scope.hopsHelp": "0 = alleen de kaarten op het diagram; 1 = ook de kaarten op één relatie afstand, enzovoort.",
+  "report.scope": "Selectie",
+  "report.scopeCards": "kaarten",
+  "report.scopeRelations": "relaties",
+  "report.scopeLeftOut": "weggelaten",
 };

@@ -41,4 +41,13 @@ export default {
   "page.metadata.relation": "Relation",
   "page.metadata.rights": "Rättigheter",
   "page.saveSettings": "Spara inställningar",
+  "page.scope.enable": "Exportera ett urval (ett diagram i stället för allt)",
+  "page.scope.help": "Endast korten i det valda diagrammet, plus (valfritt) de kort som nås via en relation.",
+  "page.scope.diagram": "Diagram",
+  "page.scope.hops": "Extra steg via relationer",
+  "page.scope.hopsHelp": "0 = endast korten i diagrammet; 1 = även korten ett steg bort, och så vidare.",
+  "report.scope": "Urval",
+  "report.scopeCards": "kort",
+  "report.scopeRelations": "relationer",
+  "report.scopeLeftOut": "utelämnade",
 };

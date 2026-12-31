@@ -28,6 +28,29 @@ function ArchimateExportPage() {
   const [includeMetadata, setIncludeMetadata] = React.useState(false);
   const [metadata, setMetadata] = React.useState({});
   const [settingsLoaded, setSettingsLoaded] = React.useState(false);
+  // 0.9.0 (E-V2-01): export a selection (the cards of a chosen diagram, plus
+  // the cards reachable via a relation up to N hops) instead of everything.
+  const [diagramList, setDiagramList] = React.useState([]);
+  const [scopeDiagramId, setScopeDiagramId] = React.useState("");
+  const [scopeHops, setScopeHops] = React.useState(0);
+  const [scopeOn, setScopeOn] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!scopeOn) return;
+    let alive = true;
+    api
+      .get("/diagrams")
+      .then((list) => {
+        if (!alive) return;
+        const rows = Array.isArray(list) ? list : (list && list.items) || [];
+        setDiagramList(rows);
+        if (rows.length && !scopeDiagramId) setScopeDiagramId(rows[0].id);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [scopeOn]);
 
   // 0.9.0 (E-06/E-07): the saved model name and metadata values are loaded
   // once, so they are filled in once and not on every export.
@@ -80,7 +103,14 @@ function ArchimateExportPage() {
           rows.map((row) => api.get("/diagrams/" + row.id))
         );
       }
+      let scopeCardIds = [];
+      if (scopeOn && scopeDiagramId) {
+        const dg = await api.get("/diagrams/" + scopeDiagramId);
+        scopeCardIds = (dg && dg.card_ids) || [];
+      }
       const res = await api.post("/ext/" + KEY + "/export/archimate", {
+        scope_card_ids: scopeOn ? scopeCardIds : [],
+        scope_hops: scopeOn ? Number(scopeHops) || 0 : 0,
         include_archived: includeArchived,
         include_diagrams: includeDiagrams,
         diagrams_archimate_only: archimateOnly,
@@ -163,6 +193,46 @@ function ArchimateExportPage() {
       option(exportProperties, setExportProperties, "page.exportProperties", false, false),
       option(exportHierarchy, setExportHierarchy, "page.exportHierarchy", false, false)
     ),
+    h(
+      mui.Box,
+      { sx: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5, mb: 1 } },
+      option(scopeOn, setScopeOn, "page.scope.enable", false, false)
+    ),
+    scopeOn &&
+      h(
+        mui.Box,
+        { sx: { display: "flex", flexDirection: "column", gap: 1, mb: 2, ml: 3, maxWidth: 520 } },
+        h(
+          mui.Typography,
+          { variant: "body2", color: "text.secondary" },
+          t("page.scope.help")
+        ),
+        h(
+          mui.TextField,
+          {
+            select: true,
+            size: "small",
+            label: t("page.scope.diagram"),
+            value: scopeDiagramId,
+            onChange: (e) => setScopeDiagramId(e.target.value),
+            fullWidth: true,
+          },
+          diagramList.map((d) => h(mui.MenuItem, { key: d.id, value: d.id }, d.name))
+        ),
+        h(
+          mui.TextField,
+          {
+            type: "number",
+            size: "small",
+            label: t("page.scope.hops"),
+            value: scopeHops,
+            onChange: (e) => setScopeHops(e.target.value),
+            helperText: t("page.scope.hopsHelp"),
+            inputProps: { min: 0, max: 5 },
+            fullWidth: true,
+          }
+        )
+      ),
     h(
       mui.Box,
       { sx: { display: "flex", flexDirection: "column", gap: 1, mb: 2, maxWidth: 520 } },
@@ -261,6 +331,13 @@ function ArchimateExportPage() {
                 ? ", " + t("report.looseArchimate") + ": " +
                   report.views.loose_archimate
                 : "") + ")"
+            : "") +
+          (report.scope
+            ? " · " + t("report.scope") + ": " + report.scope.cards_selected + "/" +
+              report.scope.cards_total + " " + t("report.scopeCards") +
+              " (" + t("report.scopeLeftOut") + ": " + report.scope.cards_left_out +
+              " " + t("report.scopeCards") + ", " + report.scope.relations_left_out +
+              " " + t("report.scopeRelations") + ")"
             : "")
       )
   );

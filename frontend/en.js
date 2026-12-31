@@ -41,4 +41,13 @@ export default {
   "report.hierarchySkipped": "skipped",
   "report.levelMismatch": "hierarchy level mismatches",
   "route.label": "ArchiMate® export",
+  "page.scope.enable": "Export a selection (a diagram instead of everything)",
+  "page.scope.help": "Only the cards of the chosen diagram, plus (optionally) the cards reachable via a relation.",
+  "page.scope.diagram": "Diagram",
+  "page.scope.hops": "Extra hops via relations",
+  "page.scope.hopsHelp": "0 = only the cards on the diagram; 1 = also the cards one step away, and so on.",
+  "report.scope": "Selection",
+  "report.scopeCards": "cards",
+  "report.scopeRelations": "relations",
+  "report.scopeLeftOut": "left out",
 };

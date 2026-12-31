@@ -41,4 +41,13 @@ export default {
   "page.metadata.relation": "Relación",
   "page.metadata.rights": "Derechos",
   "page.saveSettings": "Guardar configuración",
+  "page.scope.enable": "Exportar una selección (un diagrama en lugar de todo)",
+  "page.scope.help": "Solo las fichas del diagrama elegido, más (opcionalmente) las fichas alcanzables por una relación.",
+  "page.scope.diagram": "Diagrama",
+  "page.scope.hops": "Pasos adicionales por relaciones",
+  "page.scope.hopsHelp": "0 = solo las fichas del diagrama; 1 = también las fichas a un paso, y así sucesivamente.",
+  "report.scope": "Selección",
+  "report.scopeCards": "fichas",
+  "report.scopeRelations": "relaciones",
+  "report.scopeLeftOut": "omitidas",
 };

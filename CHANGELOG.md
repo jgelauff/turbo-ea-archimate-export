@@ -35,6 +35,8 @@ and the same version number.
 
 ## [0.8.2] - 2026-12-29
 
+- **Selection export (E-V2-01)**: export only the cards of a chosen diagram (plus, optionally, the cards reachable via a relation up to N hops) instead of the whole repository; the report shows what was selected and what was left out.
+
 ### Changed
 - The relationship matrix rows in `archimate_matrix.py` are wrapped over two string literals when a row is longer than the 400-character line limit the Turbo EA community repository applies to submitted source. The matrix itself is unchanged (the rows are concatenated exactly as before), so the export output is identical.
 - The bundle in `dist/` is re-packed from the committed source, so the community-repository submission (0.8.2) and this release carry the same file.

@@ -40,4 +40,13 @@ export default {
   "page.metadata.relation": "关系",
   "page.metadata.rights": "权利",
   "page.saveSettings": "保存设置",
+  "page.scope.enable": "导出一个选择（一个图表而不是全部）",
+  "page.scope.help": "仅所选图表中的卡片，以及（可选）通过关系可到达的卡片。",
+  "page.scope.diagram": "图表",
+  "page.scope.hops": "通过关系的额外步数",
+  "page.scope.hopsHelp": "0 = 仅图表中的卡片；1 = 还包括一步之遥的卡片，依此类推。",
+  "report.scope": "选择",
+  "report.scopeCards": "卡片",
+  "report.scopeRelations": "关系",
+  "report.scopeLeftOut": "未包含",
 };
