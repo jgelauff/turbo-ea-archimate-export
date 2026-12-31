@@ -33,8 +33,9 @@ that key.
 
 ## Using the page
 
-The page has six checkboxes and a **Download XML** button. All are off by default, so the
-plain export contains the elements and relationships only.
+The page has checkboxes, a **Model name** field, an optional **Model metadata** block (the
+field values can be saved as settings) and a **Download XML** button. The checkboxes are
+off by default, so the plain export contains the elements and relationships only.
 
 For the full story — export, a round-trip through another tool (Archi, BiZZdesign, …) and
 importing an external model, including which properties are editable and their domain
@@ -49,6 +50,7 @@ ArchiMate® Import extension.
 | Create ArchiMate® elements in the export for ArchiMate® shapes in diagrams without a link to Turbo EA cards | For diagrams that contain ArchiMate® shapes that are not linked to a card: the shape becomes a real ArchiMate® element in the model instead of a grouped box. Only available when diagrams are exported. |
 | Export card fields as properties | Every element and relationship also carries the card's fields, lifecycle dates, tags and stakeholder roles as ArchiMate® properties, so a model can be rebuilt from the file (see below). |
 | Export the card hierarchy as aggregation relationships | The card hierarchy (parent and child cards) is added to the model as ArchiMate® Aggregation relationships. |
+| Export a selection (a diagram instead of everything) | Exports only the cards of the chosen diagram, optionally plus the cards reachable via a relation up to *Extra hops via relations* (0 = only the diagram's cards; 1 = also the cards one step away, and so on). Relations are kept only when both ends are in the selection. The report shows how many cards and relations were selected and how many were left out. |
 
 After the download the page shows a short report: how many elements and relationships were
 written, how many cards were skipped and why (card types or relation types without an
@@ -57,7 +59,8 @@ metamodel's relationship is not allowed between the ArchiMate® element types th
 to, and, when diagrams are included, how many views, nodes, connections
 and loose lines the file holds. With the hierarchy option it also shows how many hierarchy
 links were written and skipped and how many cards carry a hierarchy level that disagrees
-with the depth of their parent chain.
+with the depth of their parent chain. With the selection option it shows how many cards and
+relations were selected and how many were left out.
 
 ### Relationship types the ArchiMate® standard does not allow
 
