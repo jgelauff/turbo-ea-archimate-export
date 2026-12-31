@@ -16,6 +16,7 @@ posts them along too. Only when the user ticks "Export diagrams as views".
 from __future__ import annotations
 
 import re
+import time
 import uuid
 import xml.etree.ElementTree as ET
 import xml.parsers.expat as expat
@@ -105,6 +106,68 @@ P_TEA_REL_TYPE = "tea-relation-type"
 P_TEA_EXPORT_VERSION = "tea-export-version"
 
 LIFECYCLE_PHASES = ("plan", "phaseIn", "active", "phaseOut", "endOfLife")
+
+# --- Model metadata (Dublin Core) and xml:lang (0.9.0, E-06/E-09) -------------
+#
+# <metadata> under <model> is a Dublin Core block: <schema> and <schemaversion>
+# and then the DC elements in the DC namespace (dc:title, dc:creator, ...).
+# XSD: MetadataType is a choice between the SchemaInfoGroup and one or more
+# <schemaInfo> elements; the DC elements go inside that block, qualified with
+# the DC namespace declared on <model> (as Archi does).
+#
+# Derived (no input): title = model name, date = export time (UTC ISO 8601),
+# identifier = the model identifier, source = the Turbo EA origin, language,
+# type and format, contributor = extension + version.
+# Configurable per instance (settings "metadata_subject", "metadata_description",
+# "metadata_publisher", "metadata_coverage", "metadata_relation") plus
+# "metadata_rights"; all optional, an empty value is simply omitted.
+
+DC_NS = "http://purl.org/dc/elements/1.1/"
+XML_NS = "http://www.w3.org/XML/1998/namespace"
+METADATA_KEYS = (
+    "subject",
+    "description",
+    "publisher",
+    "coverage",
+    "relation",
+    "rights",
+)
+LANG_CODES = {
+    "en": "en", "nl": "nl", "sv": "sv", "de": "de", "fr": "fr", "es": "es",
+    "it": "it", "pt": "pt", "zh": "zh", "ru": "ru", "da": "da", "ar": "ar",
+}
+
+
+def _xml_lang(lang: str | None) -> str | None:
+    """A BCP-47-ish code for xml:lang: "nl", "nl-NL" -> kept as given, "" -> None."""
+    value = (lang or "").strip().replace("_", "-")
+    if not value:
+        return None
+    head = value.split("-")[0].lower()
+    if head not in LANG_CODES:
+        return None
+    return value
+
+
+def _lang_attr(lang: str | None) -> dict[str, str]:
+    """{'xml:lang': code} for the language-sensitive strings (E-09), or {}."""
+    code = _xml_lang(lang)
+    return {f"{{{XML_NS}}}lang": code} if code else {}
+
+
+def _set_lang(el: ET.Element, lang: str | None) -> None:
+    code = _xml_lang(lang)
+    if code:
+        el.set(f"{{{XML_NS}}}lang", code)
+
+
+def _add_dc_element(parent: ET.Element, name: str, values: list[str]) -> None:
+    for value in values:
+        if value is None or str(value).strip() == "":
+            continue
+        el = ET.SubElement(parent, f"{{{DC_NS}}}{name}")
+        el.text = str(value)
+
 
 # Turbo EA field type -> ArchiMate property data type (string, boolean,
 # currency, date, time, number).
@@ -299,9 +362,10 @@ class _PropDefs:
     on a <property> for that key.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, lang: str | None = None) -> None:
         # key -> (identifier, label, data type)
         self.defs: dict[str, tuple[str, str, str]] = {}
+        self.lang = lang
 
     def ensure(self, key: str, label: str, ptype: str = "string") -> str:
         """Register a definition for a key; return the propertyDefinitionRef."""
@@ -346,11 +410,14 @@ def _prop_value_text(value: Any) -> str | None:
     return text if text != "" else None
 
 
-def _add_property(element: ET.Element, ref: str, values: list[str]) -> None:
+def _add_property(
+    element: ET.Element, ref: str, values: list[str], lang: str | None = None
+) -> None:
     """<properties><property propertyDefinitionRef=…><value>…</value>.
 
     The exchange XSD wants <properties> after <name>/<documentation>. Several
     <value> children are allowed (multiple_select fields, repeated tags).
+    The values carry xml:lang when the export has a language (E-09).
     """
     if not values:
         return
@@ -359,7 +426,9 @@ def _add_property(element: ET.Element, ref: str, values: list[str]) -> None:
         props = ET.SubElement(element, "properties")
     prop = ET.SubElement(props, "property", {"propertyDefinitionRef": ref})
     for v in values:
-        ET.SubElement(prop, "value").text = v
+        val = ET.SubElement(prop, "value")
+        val.text = v
+        _set_lang(val, lang)
 
 
 def _add_property_values(
@@ -371,7 +440,7 @@ def _add_property_values(
     the identifier 0.9.0 gave that key (``defs.ref``).
     """
     for key, values in props:
-        _add_property(element, defs.ref(key), values)
+        _add_property(element, defs.ref(key), values, defs.lang)
 
 
 def _prop_values(value: Any) -> list[str]:
@@ -1141,6 +1210,51 @@ def add_views(
 
 # --- XML building ---------------------------------------------------------
 
+def _add_metadata(
+    model: ET.Element,
+    *,
+    name: str,
+    title: str,
+    base_url: str,
+    lang: str,
+    creator: str,
+    metadata: dict[str, str] | None,
+) -> None:
+    """The Dublin Core <metadata> block under <model> (E-06, 0.9.0).
+
+    Derived fields always go in (title, date, identifier, source, language,
+    type, format, contributor); the configurable ones (subject, description,
+    publisher, coverage, relation, rights) only when set. An empty value is
+    omitted, so the block is minimal when nothing was configured. The DC
+    namespace is declared on <model> (ET writes it where first used).
+    """
+    md = metadata or {}
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    # The XSD's metadata wildcard is processContents="strict": a validator
+    # needs the Dublin Core schema, so declare its location next to the
+    # ArchiMate one (Archi does the same on export).
+    loc = model.get(f"{{{XSI_NS}}}schemaLocation") or ""
+    dc_loc = f"{DC_NS} http://dublincore.org/schemas/xmls/simpledc20021212.xsd"
+    if dc_loc not in loc:
+        model.set(f"{{{XSI_NS}}}schemaLocation", (loc + " " + dc_loc).strip())
+    meta = ET.SubElement(model, "metadata")
+    ET.SubElement(meta, "schema").text = "http://purl.org/dc/elements/1.1/"
+    ET.SubElement(meta, "schemaversion").text = "1.1"
+    _add_dc_element(meta, "title", [title or name])
+    _add_dc_element(meta, "creator", [creator])
+    _add_dc_element(meta, "contributor", [f"ArchiMate® Export {EXPORT_VERSION}"])
+    _add_dc_element(meta, "date", [now])
+    _add_dc_element(meta, "identifier", [model.get("identifier") or ""])
+    _add_dc_element(meta, "source", [base_url])
+    _add_dc_element(meta, "language", [_xml_lang(lang) or ""])
+    _add_dc_element(meta, "type", ["ArchiMate 3 exchange"])
+    _add_dc_element(meta, "format", [ARCHIMATE_NS])
+    for key in METADATA_KEYS:
+        value = str(md.get(key) or "")
+        if value.strip():
+            _add_dc_element(meta, key, [value])
+
+
 def build_model(
     *,
     name: str,
@@ -1156,6 +1270,8 @@ def build_model(
     card_link_property: bool = True,
     export_properties: bool = False,
     export_hierarchy: bool = False,
+    lang: str = "",
+    metadata: dict[str, str] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Build the XML. Returns (xml, report); the report counts and reports gaps.
 
@@ -1184,9 +1300,12 @@ def build_model(
             "identifier": f"tea-{uuid.uuid4()}",
         },
     )
-    ET.SubElement(model, "name").text = name or "Turbo EA export"
+    model_name = name or "Turbo EA export"
+    model_name_el = ET.SubElement(model, "name")
+    model_name_el.text = model_name
+    _set_lang(model_name_el, lang)
 
-    defs = _PropDefs()
+    defs = _PropDefs(lang)
     if export_properties:
         version_ref = defs.ensure(P_TEA_EXPORT_VERSION, "Turbo EA export version", "string")
         model_props = ET.SubElement(model, "properties")
@@ -1194,6 +1313,17 @@ def build_model(
             model_props, "property", {"propertyDefinitionRef": version_ref}
         )
         ET.SubElement(prop, "value").text = EXPORT_VERSION
+
+    if metadata is not None:
+        _add_metadata(
+            model,
+            name=model_name,
+            title=str(metadata.get("title") or model_name),
+            base_url=base_url,
+            lang=lang,
+            creator=str(metadata.get("creator") or ""),
+            metadata=metadata,
+        )
 
     type_fields, field_first = _field_map(card_types)
 
@@ -1214,9 +1344,13 @@ def build_model(
             "element",
             {"identifier": f"id-{card_id}", f"{{{XSI_NS}}}type": type_name},
         )
-        ET.SubElement(el, "name").text = str(_attr(card, "name") or "")
+        name_el = ET.SubElement(el, "name")
+        name_el.text = str(_attr(card, "name") or "")
+        _set_lang(name_el, lang)
         if _attr(card, "description"):
-            ET.SubElement(el, "documentation").text = str(_attr(card, "description"))
+            doc_el = ET.SubElement(el, "documentation")
+            doc_el.text = str(_attr(card, "description"))
+            _set_lang(doc_el, lang)
         if card_link_property:
             link_ref = defs.ensure(CARD_LINK_PROP_KEY, CARD_LINK_PROP_NAME, "string")
             _add_card_link_property(el, link_ref, base_url, card_id)
@@ -1275,7 +1409,9 @@ def build_model(
                 f"{{{XSI_NS}}}type": rel_name,
             },
         )
-        ET.SubElement(rel_el, "name").text = str(_attr(rel, "description") or "")
+        rel_name_el = ET.SubElement(rel_el, "name")
+        rel_name_el.text = str(_attr(rel, "description") or "")
+        _set_lang(rel_name_el, lang)
         if export_properties:
             _add_property_values(
                 rel_el, _relation_property_pairs(rel, defs, relation_types), defs
@@ -1448,10 +1584,73 @@ class ExportRequest(BaseModel):
     # used to build the absolute card link in the property value.
     base_url: str = ""
     name: str = "Turbo EA repository"
+    # 0.9.0 (E-06/E-09): the language of the strings (xml:lang, dc:language)
+    # and whether to write the Dublin Core <metadata> block; ``metadata``
+    # holds the configurable DC values (subject, description, publisher,
+    # coverage, relation, rights).
+    lang: str = ""
+    include_metadata: bool = False
+    metadata: dict[str, str] = {}
     card_types: list[dict[str, Any]] = []
     relation_types: list[dict[str, Any]] = []
     # Diagram payloads as returned by GET /api/v1/diagrams/{id}: {id, name, data}.
     diagrams: list[dict[str, Any]] = []
+
+
+# --- settings (0.9.0, E-06/E-07) ---------------------------------------------
+#
+# The configurable metadata values and the model name are stored as extension
+# settings (ctx.get_setting / ctx.set_setting, stored under ext.<key>.), so
+# they are filled in once and not on every export. All are optional.
+
+SETTING_MODEL_NAME = "model_name"
+SETTING_METADATA_PREFIX = "metadata_"
+
+
+class SettingsRequest(BaseModel):
+    model_name: str = ""
+    metadata: dict[str, str] = {}
+
+
+@router.get("/export/settings")
+async def export_settings(
+    dependencies=[Depends(require_permission(EXPORT))],
+) -> dict[str, Any]:
+    """The saved export settings: model name and the configurable DC values."""
+    ctx = _state.get("ctx")
+    out: dict[str, Any] = {"model_name": "", "metadata": {}}
+    if ctx is None:
+        return out
+    try:
+        out["model_name"] = str(ctx.get_setting(SETTING_MODEL_NAME) or "")
+    except Exception:  # noqa: BLE001 - a missing setting is simply empty
+        pass
+    for key in METADATA_KEYS:
+        try:
+            value = ctx.get_setting(SETTING_METADATA_PREFIX + key)
+        except Exception:  # noqa: BLE001
+            value = ""
+        if value:
+            out["metadata"][key] = str(value)
+    return out
+
+
+@router.post("/export/settings")
+async def save_export_settings(
+    body: SettingsRequest,
+    dependencies=[Depends(require_permission(EXPORT))],
+) -> dict[str, Any]:
+    """Save the model name and the configurable DC values."""
+    ctx = _state.get("ctx")
+    if ctx is None:
+        raise HTTPException(status_code=503, detail="The extension has not started yet")
+    try:
+        ctx.set_setting(SETTING_MODEL_NAME, body.model_name or "")
+        for key in METADATA_KEYS:
+            ctx.set_setting(SETTING_METADATA_PREFIX + key, str((body.metadata or {}).get(key) or ""))
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"Opslaan mislukt: {exc}") from exc
+    return {"ok": True}
 
 
 @router.post("/export/archimate")
@@ -1474,8 +1673,30 @@ async def export_archimate(
     ids = [str(_attr(c, "id")) for c in cards if _attr(c, "id") is not None]
     relations = await _all_relations(ctx, ids)
 
+    model_name = (body.name or "").strip()
+    if not model_name:
+        try:
+            model_name = str(ctx.get_setting(SETTING_MODEL_NAME) or "").strip()
+        except Exception:  # noqa: BLE001
+            model_name = ""
+    if not model_name:
+        model_name = "Turbo EA repository"
+
+    metadata: dict[str, str] | None = None
+    if body.include_metadata:
+        metadata = dict(body.metadata or {})
+        # a value saved in the settings fills a field the request left open
+        for key in METADATA_KEYS:
+            if not metadata.get(key):
+                try:
+                    saved = ctx.get_setting(SETTING_METADATA_PREFIX + key)
+                except Exception:  # noqa: BLE001
+                    saved = ""
+                if saved:
+                    metadata[key] = str(saved)
+
     xml, report = build_model(
-        name=body.name,
+        name=model_name,
         cards=cards,
         relations=relations,
         card_types=card_types,
@@ -1488,9 +1709,13 @@ async def export_archimate(
         card_link_property=body.card_link_property,
         export_properties=body.export_properties,
         export_hierarchy=body.export_hierarchy,
+        lang=body.lang,
+        metadata=metadata,
     )
+    safe = re.sub(r"[^A-Za-z0-9]+", "-", model_name).strip("-").lower() or "turbo-ea"
+    stamp = time.strftime("%Y-%m-%d", time.gmtime())
     return {
-        "filename": "turbo-ea-archimate-exchange.xml",
+        "filename": f"{safe}-{stamp}.xml",
         "xml": xml,
         "report": report,
     }

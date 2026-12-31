@@ -4,6 +4,10 @@ const { React, mui, api, useTranslation } = window.TurboEA.sdk;
 const h = React.createElement;
 
 const KEY = "local-jgelauff--archimate-export";
+const MANUAL_URL =
+  "https://github.com/jgelauff/turbo-ea-archimate-export/blob/main/archimate-migration-sync.md";
+const README_URL =
+  "https://github.com/jgelauff/turbo-ea-archimate-export/blob/main/README.md";
 
 function ArchimateExportPage() {
   // Turbo EA's own language setting (react-i18next from the host app). The
@@ -22,6 +26,40 @@ function ArchimateExportPage() {
   const [looseArchimate, setLooseArchimate] = React.useState(false);
   const [exportProperties, setExportProperties] = React.useState(false);
   const [exportHierarchy, setExportHierarchy] = React.useState(false);
+  const [modelName, setModelName] = React.useState("");
+  const [includeMetadata, setIncludeMetadata] = React.useState(false);
+  const [metadata, setMetadata] = React.useState({});
+  const [settingsLoaded, setSettingsLoaded] = React.useState(false);
+
+  // 0.9.0 (E-06/E-07): the saved model name and metadata values are loaded
+  // once, so they are filled in once and not on every export.
+  React.useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await api.get("/ext/" + KEY + "/export/settings");
+        if (!alive) return;
+        if (res && res.model_name) setModelName(res.model_name);
+        if (res && res.metadata) setMetadata(res.metadata);
+      } catch (e) {
+        // no settings yet: empty is fine
+      } finally {
+        if (alive) setSettingsLoaded(true);
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const saveSettings = async () => {
+    try {
+      await api.post("/ext/" + KEY + "/export/settings", {
+        model_name: modelName,
+        metadata: metadata,
+      });
+    } catch (e) {
+      setError(e && e.message ? e.message : String(e));
+    }
+  };
 
   const run = async () => {
     setBusy(true);
@@ -58,7 +96,10 @@ function ArchimateExportPage() {
           typeof window !== "undefined" && window.location
             ? window.location.origin
             : "",
-        name: "Turbo EA repository",
+        name: modelName,
+        lang: lang,
+        include_metadata: includeMetadata,
+        metadata: includeMetadata ? metadata : {},
         card_types: cardTypes,
         relation_types: relationTypes,
         diagrams,
@@ -110,6 +151,14 @@ function ArchimateExportPage() {
       t("page.description")
     ),
     h(
+      mui.Typography,
+      { variant: "body2", color: "text.secondary", sx: { mb: 2 } },
+      t("page.docs") + " ",
+      h("a", { href: MANUAL_URL, target: "_blank", rel: "noreferrer" }, t("page.manualLink")),
+      " · ",
+      h("a", { href: README_URL, target: "_blank", rel: "noreferrer" }, t("page.readmeLink"))
+    ),
+    h(
       mui.Box,
       { sx: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5, mb: 1 } },
       option(includeArchived, setIncludeArchived, "page.includeArchived", false, false),
@@ -117,7 +166,42 @@ function ArchimateExportPage() {
       option(archimateOnly, setArchimateOnly, "page.archimateOnly", true, !includeDiagrams),
       option(looseArchimate, setLooseArchimate, "page.looseArchimate", true, !includeDiagrams),
       option(exportProperties, setExportProperties, "page.exportProperties", false, false),
-      option(exportHierarchy, setExportHierarchy, "page.exportHierarchy", false, false)
+      option(exportHierarchy, setExportHierarchy, "page.exportHierarchy", false, false),
+      option(includeMetadata, setIncludeMetadata, "page.includeMetadata", false, false)
+    ),
+    h(
+      mui.Box,
+      { sx: { display: "flex", flexDirection: "column", gap: 1, mb: 2, ml: 3, maxWidth: 520 } },
+      h(
+        mui.TextField,
+        {
+          size: "small",
+          label: t("page.modelName"),
+          value: modelName,
+          onChange: (e) => setModelName(e.target.value),
+          helperText: t("page.modelNameHelp"),
+          fullWidth: true,
+        }
+      ),
+      includeMetadata &&
+        ["subject", "description", "publisher", "coverage", "relation", "rights"].map((key) =>
+          h(
+            mui.TextField,
+            {
+              key: key,
+              size: "small",
+              label: t("page.metadata." + key),
+              value: metadata[key] || "",
+              onChange: (e) => setMetadata((prev) => ({ ...prev, [key]: e.target.value })),
+              fullWidth: true,
+            }
+          )
+        ),
+      h(
+        mui.Button,
+        { size: "small", variant: "outlined", onClick: saveSettings },
+        t("page.saveSettings")
+      )
     ),
     h(
       mui.Box,
