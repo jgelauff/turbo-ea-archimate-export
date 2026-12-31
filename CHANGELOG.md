@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.9.0] - 2026-12-31
+
+Version 0.9.0 is the stepping stone to the first 1.0: the ArchiMate® exports of this
+extension and the ArchiMate® Import extension now use the same property-key scheme
+and the same version number.
+
+### Changed
+- **Property definitions carry the key in their `<name>` (E-01, R-01).** Since Archi
+  renumbers `propertyDefinitionRef` on every round-trip, the definition `identifier`
+  is now a short local id (`propid-1`, `propid-2`, …) and the key sits as a bracketed
+  token in the human-readable name, e.g. `Turbo EA card type [tea-card-type]` or
+  `Turbo EA attr: Hosting Type [tea-attr-hostingType]`; the label also goes in
+  `<documentation>`. A file re-exported by Archi keeps that name, so the keys survive.
+  Files from 0.6.0–0.8.3 read by the 0.9.0 import are still recognised by the old ref.
+- **Model name (E-07)**, saved as an extension setting (`GET/POST /export/settings`):
+  the name goes in `<name>` and the download is named `<slug>-<yyyy-mm-dd>.xml`.
+- **`xml:lang` (E-09)** on names, documentation and values, from the UI language.
+
+### Added
+- **Dublin Core model metadata (E-06)**, behind the *Include model metadata* checkbox:
+  a `<metadata>` block with derived fields (title, contributor, date, identifier,
+  source, language, type, format) plus the configurable subject, description,
+  publisher, coverage, relation and rights (saved as settings).
+- **Page links (E-10)**: the page links to the manual and the README.
+
+### Fixed
+- `ctx.get_setting` / `ctx.set_setting` are awaited (they are async in the SDK).
+
 ## [0.8.3] - 2026-12-30
 
 ### Fixed
