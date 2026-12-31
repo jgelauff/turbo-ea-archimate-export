@@ -92,7 +92,7 @@ CARD_LINK_PROP_NAME = "Turbo EA card"
 # Derived, read-only fields (hierarchyLevel, capabilityLevel) are NOT exported:
 # they follow from parent_id and Turbo EA recomputes them on every write.
 
-EXPORT_VERSION = "0.8.3"
+EXPORT_VERSION = "0.9.0"
 
 P_TEA_CARD_TYPE = "tea-card-type"
 P_TEA_SUBTYPE = "tea-subtype"
@@ -1622,12 +1622,12 @@ async def export_settings(
     if ctx is None:
         return out
     try:
-        out["model_name"] = str(ctx.get_setting(SETTING_MODEL_NAME) or "")
+        out["model_name"] = str(await ctx.get_setting(SETTING_MODEL_NAME) or "")
     except Exception:  # noqa: BLE001 - a missing setting is simply empty
         pass
     for key in METADATA_KEYS:
         try:
-            value = ctx.get_setting(SETTING_METADATA_PREFIX + key)
+            value = await ctx.get_setting(SETTING_METADATA_PREFIX + key)
         except Exception:  # noqa: BLE001
             value = ""
         if value:
@@ -1645,9 +1645,11 @@ async def save_export_settings(
     if ctx is None:
         raise HTTPException(status_code=503, detail="The extension has not started yet")
     try:
-        ctx.set_setting(SETTING_MODEL_NAME, body.model_name or "")
+        await ctx.set_setting(SETTING_MODEL_NAME, body.model_name or "")
         for key in METADATA_KEYS:
-            ctx.set_setting(SETTING_METADATA_PREFIX + key, str((body.metadata or {}).get(key) or ""))
+            await ctx.set_setting(
+                SETTING_METADATA_PREFIX + key, str((body.metadata or {}).get(key) or "")
+            )
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"Opslaan mislukt: {exc}") from exc
     return {"ok": True}
@@ -1676,7 +1678,7 @@ async def export_archimate(
     model_name = (body.name or "").strip()
     if not model_name:
         try:
-            model_name = str(ctx.get_setting(SETTING_MODEL_NAME) or "").strip()
+            model_name = str(await ctx.get_setting(SETTING_MODEL_NAME) or "").strip()
         except Exception:  # noqa: BLE001
             model_name = ""
     if not model_name:
@@ -1689,7 +1691,7 @@ async def export_archimate(
         for key in METADATA_KEYS:
             if not metadata.get(key):
                 try:
-                    saved = ctx.get_setting(SETTING_METADATA_PREFIX + key)
+                    saved = await ctx.get_setting(SETTING_METADATA_PREFIX + key)
                 except Exception:  # noqa: BLE001
                     saved = ""
                 if saved:
