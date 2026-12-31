@@ -559,6 +559,10 @@ def _relation_property_pairs(
             if not values:
                 continue
             field = schema.get(key)
+            # Every key in relation.attributes is written, also one the
+            # relation type does not declare (E-05; the import keeps those as
+            # an extra attribute, R-02). A declared field gets the label and
+            # type from the schema, an undeclared one the key and string.
             pid = _rel_attr_prop_id(key)
             defs.ensure(
                 pid,
