@@ -55,15 +55,23 @@ _CARD_RE = re.compile(r"[0-9a-fA-F-]{36}")
 #
 # Since 0.6.0 every exported element (a Turbo EA card) carries a property with
 # the link to its card in the Turbo EA web UI:
-#   <propertyDefinitions><propertyDefinition identifier="prop-turboea-card"
-#       name="Turbo EA card" type="string"/></propertyDefinitions>
+#   <propertyDefinitions><propertyDefinition identifier="propid-1"
+#       type="string"><name>Turbo EA card [prop-turboea-card]</name>
+#       <documentation>Turbo EA card</documentation></propertyDefinition>
+#   </propertyDefinitions>
 #   <element ...><name>…</name><properties><property
-#       propertyDefinitionRef="prop-turboea-card"><value>
+#       propertyDefinitionRef="propid-1"><value>
 #       https://ea.example/cards/<uuid></value></property></properties></element>
 # The base URL comes from the frontend (window.location.origin); without it
 # the value is the relative path /cards/<uuid>.
+#
+# Since 0.9.0 the property *key* lives in the <name> as a bracketed token
+# ("Turbo EA card [prop-turboea-card]") and the identifier is a local
+# numbered id (propid-N). That is the one thing another tool keeps when it
+# re-exports the file: Archi renumbers every propertyDefinition identifier and
+# writes back the name it read. See the comment above _PropDefs.
 
-CARD_LINK_PROP_ID = "prop-turboea-card"
+CARD_LINK_PROP_KEY = "prop-turboea-card"
 CARD_LINK_PROP_NAME = "Turbo EA card"
 
 # --- Card and relationship properties for re-import (since 0.7.0) -------------
@@ -260,7 +268,7 @@ def _card_link(base_url: str, card_id: str) -> str:
 
 
 def _add_card_link_property(
-    element: ET.Element, base_url: str, card_id: str
+    element: ET.Element, ref: str, base_url: str, card_id: str
 ) -> None:
     """Add <properties><property propertyDefinitionRef=…><value>…</value>.
 
@@ -269,24 +277,44 @@ def _add_card_link_property(
     props = element.find("properties")
     if props is None:
         props = ET.SubElement(element, "properties")
-    prop = ET.SubElement(
-        props, "property", {"propertyDefinitionRef": CARD_LINK_PROP_ID}
-    )
+    prop = ET.SubElement(props, "property", {"propertyDefinitionRef": ref})
     ET.SubElement(prop, "value").text = _card_link(base_url, card_id)
 
 
 # --- properties for re-import (since 0.7.0) ---------------------------------
 
 class _PropDefs:
-    """The <propertyDefinitions> of the export, collected as they are used."""
+    """The <propertyDefinitions> of the export, collected as they are used.
+
+    Since 0.9.0 a definition carries its *key* in the <name> as a bracketed
+    token and gets a local numbered identifier (``propid-1``, ``propid-2``,
+    ...) — exactly the form Archi itself writes on export. Another tool (Archi,
+    BiZZdesign, ...) renumbers every propertyDefinition identifier when it
+    re-exports the file, so the identifier cannot be the carrier of our key;
+    the <name> text is. The readable label is the <name> text before the
+    token and goes to <documentation> as well (a bonus; another tool may drop
+    that, the token in the name survives).
+
+    ``ensure(key, label, ptype)`` returns the propertyDefinitionRef to write
+    on a <property> for that key.
+    """
 
     def __init__(self) -> None:
-        self.defs: dict[str, tuple[str, str]] = {}
+        # key -> (identifier, label, data type)
+        self.defs: dict[str, tuple[str, str, str]] = {}
 
-    def ensure(self, identifier: str, name: str, ptype: str = "string") -> str:
-        if identifier not in self.defs:
-            self.defs[identifier] = (name, ptype)
-        return identifier
+    def ensure(self, key: str, label: str, ptype: str = "string") -> str:
+        """Register a definition for a key; return the propertyDefinitionRef."""
+        entry = self.defs.get(key)
+        if entry is None:
+            identifier = f"propid-{len(self.defs) + 1}"
+            self.defs[key] = (identifier, label, ptype)
+            return identifier
+        return entry[0]
+
+    def ref(self, key: str) -> str:
+        """The propertyDefinitionRef of an already registered key."""
+        return self.defs[key][0]
 
     def write(self, model: ET.Element) -> None:
         if not self.defs:
@@ -294,13 +322,14 @@ class _PropDefs:
         defs_el = model.find("propertyDefinitions")
         if defs_el is None:
             defs_el = ET.SubElement(model, "propertyDefinitions")
-        for identifier, (name, ptype) in self.defs.items():
+        for key, (identifier, label, ptype) in self.defs.items():
             pd = ET.SubElement(
                 defs_el,
                 "propertyDefinition",
                 {"identifier": identifier, "type": ptype},
             )
-            ET.SubElement(pd, "name").text = name
+            ET.SubElement(pd, "name").text = f"{label} [{key}]"
+            ET.SubElement(pd, "documentation").text = label
 
 
 def _prop_value_text(value: Any) -> str | None:
@@ -334,11 +363,15 @@ def _add_property(element: ET.Element, ref: str, values: list[str]) -> None:
 
 
 def _add_property_values(
-    element: ET.Element, props: list[tuple[str, list[str]]]
+    element: ET.Element, props: list[tuple[str, list[str]]], defs: "_PropDefs"
 ) -> None:
-    """Add several properties in order to one element."""
-    for ref, values in props:
-        _add_property(element, ref, values)
+    """Add several properties in order to one element.
+
+    ``props`` carries property *keys*; the propertyDefinitionRef written is
+    the identifier 0.9.0 gave that key (``defs.ref``).
+    """
+    for key, values in props:
+        _add_property(element, defs.ref(key), values)
 
 
 def _prop_values(value: Any) -> list[str]:
@@ -1151,10 +1184,10 @@ def build_model(
 
     defs = _PropDefs()
     if export_properties:
-        defs.ensure(P_TEA_EXPORT_VERSION, "Turbo EA export version", "string")
+        version_ref = defs.ensure(P_TEA_EXPORT_VERSION, "Turbo EA export version", "string")
         model_props = ET.SubElement(model, "properties")
         prop = ET.SubElement(
-            model_props, "property", {"propertyDefinitionRef": P_TEA_EXPORT_VERSION}
+            model_props, "property", {"propertyDefinitionRef": version_ref}
         )
         ET.SubElement(prop, "value").text = EXPORT_VERSION
 
@@ -1181,11 +1214,13 @@ def build_model(
         if _attr(card, "description"):
             ET.SubElement(el, "documentation").text = str(_attr(card, "description"))
         if card_link_property:
-            _add_card_link_property(el, base_url, card_id)
+            link_ref = defs.ensure(CARD_LINK_PROP_KEY, CARD_LINK_PROP_NAME, "string")
+            _add_card_link_property(el, link_ref, base_url, card_id)
         if export_properties:
             _add_property_values(
                 el,
                 _card_property_pairs(card, defs, type_fields, field_first),
+                defs,
             )
         exported.add(card_id)
         exported_type[card_id] = type_name
@@ -1238,7 +1273,9 @@ def build_model(
         )
         ET.SubElement(rel_el, "name").text = str(_attr(rel, "description") or "")
         if export_properties:
-            _add_property_values(rel_el, _relation_property_pairs(rel, defs, relation_types))
+            _add_property_values(
+                rel_el, _relation_property_pairs(rel, defs, relation_types), defs
+            )
         if rel_name in ("Aggregation", "Composition"):
             structural_pairs.add(frozenset((source, target)))
         count_rels += 1
@@ -1328,8 +1365,6 @@ def build_model(
         }
 
     view_report: dict[str, Any] | None = None
-    if card_link_property and exported:
-        defs.ensure(CARD_LINK_PROP_ID, CARD_LINK_PROP_NAME, "string")
     # The exchange XSD orders the model children: properties, metadata,
     # elements, relationships, organizations, propertyDefinitions and, in the
     # Diagram extension, views. So propertyDefinitions comes before <views>;
