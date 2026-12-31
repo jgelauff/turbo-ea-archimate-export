@@ -19,7 +19,7 @@ and the same version number.
 - **`xml:lang` (E-09)** on names, documentation and values, from the UI language.
 
 ### Added
-- **Dublin Core model metadata (E-06)**, behind the *Include model metadata* checkbox:
+- **Model metadata (E-06)**, behind the *Include model metadata* checkbox:
   a `<metadata>` block with derived fields (title, contributor, date, identifier,
   source, language, type, format) plus the configurable subject, description,
   publisher, coverage, relation and rights (saved as settings).

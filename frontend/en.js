@@ -10,12 +10,10 @@ export default {
   "page.looseArchimate":
     "Create ArchiMate® elements in the export for ArchiMate® shapes in diagrams " +
     "without a link to Turbo EA cards",
-  "page.docs": "Documentation:",
-  "page.manualLink": "manual (round-trip and domain values)",
-  "page.readmeLink": "README",
+  "page.manualLink": "manual",
   "page.modelName": "Model name",
   "page.modelNameHelp": "Name of the model in the file (and the download name). Empty: Turbo EA repository.",
-  "page.includeMetadata": "Include model metadata (Dublin Core)",
+  "page.includeMetadata": "Include model metadata",
   "page.metadata.subject": "Subject",
   "page.metadata.description": "Description",
   "page.metadata.publisher": "Publisher",

@@ -10,12 +10,10 @@ export default {
   "page.looseArchimate":
     "ArchiMate®-elementen aanmaken in de export voor ArchiMate®-vormen in " +
     "diagrammen zonder koppeling met Turbo EA-kaarten",
-  "page.docs": "Documentatie:",
-  "page.manualLink": "handleiding (round-trip en domeinwaarden)",
-  "page.readmeLink": "README",
+  "page.manualLink": "handleiding",
   "page.modelName": "Modelnaam",
   "page.modelNameHelp": "Naam van het model in het bestand (en de downloadnaam). Leeg: Turbo EA repository.",
-  "page.includeMetadata": "Modelmetadata meenemen (Dublin Core)",
+  "page.includeMetadata": "Modelmetadata meenemen",
   "page.metadata.subject": "Onderwerp",
   "page.metadata.description": "Beschrijving",
   "page.metadata.publisher": "Uitgever",
